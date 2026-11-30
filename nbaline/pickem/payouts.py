@@ -12,7 +12,9 @@ How PrizePicks pays (from its help center, November 2026):
     lineup drops a size (a 6-pick Flex becomes a 5-pick Flex), priced on the picks left, so a Goblin
     still in it still lowers the payout. That's the reverted table, by how many picks are left
     (PrizePicks shows it with the lineup: "What is a reverted payout?"). REVERTED_PAYOUTS is the
-    standard one.
+    standard one. Down to one pick, it depends on why: after a tie the pick left pays 1.5x if it hits,
+    but a lineup a DNP leaves with one pick is refunded (a 2-pick Power with a DNP: "Refund, not
+    eligible for payout").
   * A Profit Boost (a promo) adds a percentage to the winnings above your entry fee. With 30%, 7x pays
     7 + 0.3 x 6 = 8.8x and 1.25x pays 1.325x. A tier paying 1x or less is boosted too, on the whole
     amount: 0.4x pays 0.52x (seen on PrizePicks: 7x / 1.25x / 0.4x showed as 8.8x / 1.325x / 0.52x),
@@ -34,8 +36,8 @@ DEFAULT_PAYOUTS = {
 
 # What a lineup pays when players revert: picks left -> picks that hit -> multiplier.
 # Flex: from PrizePicks' reverted-payout table for a 6-pick Flex (November 2026). Power: the smaller
-# Power payout. Either way a single pick left still pays 1.5x if it hits (a 2-pick Power with one
-# pick reverted pays 1.5x, as PrizePicks shows it). All reverted: refunded.
+# Power payout. Either way a single pick left after a tie pays 1.5x if it hits (a 2-pick Power with
+# one tie pays 1.5x, as PrizePicks shows it). One left after a DNP, or all reverted: refunded (settle).
 REVERTED_PAYOUTS = {
     "flex": {"5": {"5": 10, "4": 2, "3": 0.4}, "4": {"4": 6, "3": 1.5}, "3": {"3": 3, "2": 1},
              "2": {"2": 3}, "1": {"1": 1.5}},
@@ -191,7 +193,9 @@ def outcome_chances(results: list[str | None], chances: list[float | None], kind
     todo = [(c, q or 0.0) for r, c, q in zip(results, chances, pushes) if r is None]
     if any(c is None for c, _ in todo):
         return None
-    n, hits, reverted = len(results), results.count("hit"), sum(r in REVERTED for r in results)
+    n, hits = len(results), results.count("hit")
+    gone = [r for r in results if r in REVERTED]      # already reverted, as they ended (a DNP isn't a tie)
+    reverted = len(gone)
     dist = ending_chances([c for c, _ in todo], [q for _, q in todo])   # [k more hits, j more pushes]
     tiers, nothing, refunded = [], 0.0, 0.0
     expected = p_profit = p_cash = 0.0
@@ -200,7 +204,7 @@ def outcome_chances(results: list[str | None], chances: list[float | None], kind
         for h in range(left, -1, -1):                 # h of them hit, from all of them down
             k = h - hits
             chance = float(dist[k, j]) if 0 <= k < dist.shape[0] else 0.0
-            status, pay = settle(["hit"] * h + ["miss"] * (left - h) + ["push"] * (reverted + j), kind, stake, payouts)
+            status, pay = settle(["hit"] * h + ["miss"] * (left - h) + gone + ["push"] * j, kind, stake, payouts)
             expected += chance * pay
             p_profit += chance * (pay > stake)
             p_cash += chance * (pay > 0)
@@ -233,15 +237,15 @@ def settle(results: list[str], kind: str, stake: float, payouts: dict) -> tuple[
     """results: 'hit' / 'miss' / 'push' / 'void' for every pick. Returns (status, payout).
     With every pick decided, the entry's own table pays. With some reverted (push or void), its
     reverted payouts for the picks left do (the entry's own, saved with it, or REVERTED_PAYOUTS).
-    Either way with the entry's profit boost. All reverted, or no reverted payout for that many
-    picks: refunded."""
+    Either way with the entry's profit boost. Refunded: all reverted, one pick left after a DNP
+    (void; after only ties it pays as a 1-pick lineup), or no reverted payout for that many picks."""
     live = [r for r in results if r in ("hit", "miss")]
     left, hits = len(live), live.count("hit")
     if left == len(results):
         table = payouts.get(kind, {}).get(str(left))
     else:
         table = (payouts.get("reverted") or REVERTED_PAYOUTS).get(kind, {}).get(str(left))
-    if not left or table is None:
+    if not left or table is None or (left == 1 and "void" in results):
         return "refund", stake
     m = boosted(float(table.get(str(hits), 0)), payouts.get("boost"))
     pay = round(stake * m + 1e-9, 2)   # to the cent, half a cent up ($1.325 -> $1.33, not float's $1.32)

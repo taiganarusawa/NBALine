@@ -106,6 +106,8 @@ def entry_summary(picks: list[dict]) -> str:
     if removed:
         why = {"push" if p["result"] == "push" else "didn’t play" for p in removed}
         parts.append(f"{len(removed)} removed ({', '.join(sorted(why))})")
+    if len(graded) == 1 and any(p["result"] == "void" for p in removed):
+        parts.append("refunded: PrizePicks doesn’t pay a lineup a DNP leaves with one pick")
     return " · ".join(parts)
 
 

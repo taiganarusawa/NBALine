@@ -317,11 +317,15 @@ For a 6-pick Flex:
 | 4 | 6x / 1.5x |
 | 3 | 3x / 1x |
 | 2 | 3x |
-| 1 | 1.5x |
+| 1 | 1.5x after a tie, refund after a DNP |
 | none | refund |
 
-- A Power pays the smaller Power payout for the picks left. With one pick left it pays 1.5x if it
-  hits, so a 2-pick Power with one revert pays 1.5x, not a refund.
+- A Power pays the smaller Power payout for the picks left.
+- **Down to one pick, it depends on why** (PrizePicks' help center):
+  - After a **tie** (exactly on the line), the pick left pays 1.5x if it hits and loses if it misses.
+    A 2-pick Power with one tie and one hit paid 1.5x (Nov 19, 2026).
+  - After a **DNP** (he didn't play), the entry is **refunded**, whatever the other pick did. A 2-pick
+    Power with Diabaté out and Durant missing was refunded $5 (Nov 28, 2026).
 - The slip shows this table under **If players revert**, editable like the payouts. Goblins and
   Demons change it.
 - **If PrizePicks paid a different amount,** press **Edit** on that graded entry and type what it paid.
