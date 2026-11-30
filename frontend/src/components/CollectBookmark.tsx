@@ -47,8 +47,8 @@ export default function CollectBookmark() {
           <a ref={link} className="bookmarklet" title="Drag me to the bookmarks bar"
             onClick={(e) => e.preventDefault()}>NBALine: Collect</a></li>
         <li>On PrizePicks' NBA board, click the bookmark. A small panel opens on the page.</li>
-        <li>Click through the stat tabs yourself. Each tab you visit is ticked off in the panel (scroll down first
-          if more players load as you scroll).</li>
+        <li>Scroll down the board until every stat in the panel is ticked (more of the board loads as you scroll).
+          Clicking the stat tabs works too.</li>
         <li>Click <b>Send to NBALine</b>. It copies every tab as one board and opens this page, which ranks it. The
           browser asks once whether NBALine may read the clipboard.</li>
       </ol>

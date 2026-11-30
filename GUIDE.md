@@ -67,9 +67,10 @@ The page tells you when there's something new:
 **NBALine: Collect** to your bookmarks bar (once). Then each time:
 
 1. On PrizePicks' NBA board, click the bookmark. A small panel opens in a corner of the page.
-2. Click through the stat tabs yourself. Each tab NBALine can use is ticked in the panel once its cards
-   show (scroll down first if more players load as you scroll). Popular is kept too; the combo and
-   quarter tabs are skipped.
+2. Scroll down the board until every stat in the panel is ticked. PrizePicks' board is one long list in
+   tab order that loads more as you scroll, and the panel keeps each stat's cards as they appear, with
+   how many it has. Clicking the stat tabs works too. Combo, quarter and other sports' cards aren't kept
+   (the panel lists them under "not kept").
 3. Click **Send to NBALine**. It copies all the tabs as one board and opens Best lines, which ranks it.
    The browser asks once whether NBALine may read the clipboard; if it can't, the page says so and you
    press Ctrl+V in the box instead.
