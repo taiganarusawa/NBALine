@@ -61,6 +61,24 @@ The page tells you when there's something new:
 
 - On the PrizePicks website press **Ctrl+A, Ctrl+C**, then paste the whole page into the box.
 - Or type lines one per line: `Stephen Curry 28.5 Points`.
+- Or use the **NBALine: Collect** bookmark (below), which gathers every stat tab in one go.
+
+**The Collect bookmark.** Open **Faster: collect the board with one bookmark** above the box, and drag
+**NBALine: Collect** to your bookmarks bar (once). Then each time:
+
+1. On PrizePicks' NBA board, click the bookmark. A small panel opens in a corner of the page.
+2. Click through the stat tabs yourself. Each tab NBALine can use is ticked in the panel once its cards
+   show (scroll down first if more players load as you scroll). Popular is kept too; the combo and
+   quarter tabs are skipped.
+3. Click **Send to NBALine**. It copies all the tabs as one board and opens Best lines, which ranks it.
+   The browser asks once whether NBALine may read the clipboard; if it can't, the page says so and you
+   press Ctrl+V in the box instead.
+
+- It only reads what's on your screen, the same text Ctrl+A copies, including the Goblin and Demon tags.
+  It never clicks anything or contacts PrizePicks.
+- The bookmark sends to the address you made it from. On a phone (through Tailscale), make a bookmark of
+  any page, edit its address, and paste in the code from **Copy the code**. Not yet tried on a phone.
+- The code is `frontend/src/bookmarklet/collect.js`.
 
 ### Rank it
 

@@ -3,9 +3,11 @@
 // More-only lines (Goblins and Demons) get their own list, because they pay differently. Lines whose
 // game has started are followed live.
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { api, messageOf, post } from "../api";
 import { LessTestedBadge, LineTypeBadge, RoleBadge, StatusBadge } from "../components/Badges";
 import BestLineups, { LosingBadge } from "../components/BestLineup";
+import CollectBookmark, { readCollected } from "../components/CollectBookmark";
 import { Injuries, ReasonList, RecentGames, TypicalRange } from "../components/LineDetails";
 import { LiveBox, useLiveLines } from "../components/Live";
 import Seg from "../components/Seg";
@@ -33,15 +35,33 @@ export default function BestLines() {
   const [wellTestedOnly, setWellTestedOnly] = useKept("board.wellTestedOnly", true);
   const [ranked, setRanked] = useKept<{ board: BoardResult; at: number } | null>("board.result", null);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
+  const [params, setParams] = useSearchParams();
 
-  async function rank() {
-    if (!text.trim()) return toast("Paste some PrizePicks lines first.");
-    saveBoardText(text, target);
+  // Opened by the "NBALine: Collect" bookmark's Send button (?collected=1): rank the board it copied
+  useEffect(() => {
+    if (!params.has("collected")) return;
+    setParams({}, { replace: true });   // a refresh shouldn't read the clipboard again
+    readCollected().then((board) => {
+      if (board) {
+        setText(board);
+        setNote("");
+        rank(board);
+      } else {
+        setNote("The collected board is on your clipboard: click in the box, press Ctrl+V, then Find the best lines.");
+        box.current?.focus();
+      }
+    });
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps -- once, when the page opens
+
+  async function rank(boardText = text) {
+    if (!boardText.trim()) return toast("Paste some PrizePicks lines first.");
+    saveBoardText(boardText, target);
     setBusy(true);
     try {
-      const board = await post<BoardResult>("/api/board", { date: gameDate, text: text.trim(), target });
+      const board = await post<BoardResult>("/api/board", { date: gameDate, text: boardText.trim(), target });
       if (board.date && board.date !== gameDate) setGameDate(board.date);   // the board's weekday set the date
       setRanked({ board, at: Date.now() });
       setError("");
@@ -70,6 +90,8 @@ export default function BestLines() {
         </div>
         <p className="muted small">On the PrizePicks website press <b>Ctrl+A</b> then <b>Ctrl+C</b> and paste the whole page here,
           or type lines one per line (like <b>Stephen Curry 28.5 Points</b>). Every line goes through the models and the best ones come out on top.</p>
+        <CollectBookmark />
+        {note && <div className="note">{note}</div>}
         <textarea ref={box} rows={9} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)}
           placeholder={"Paste the whole PrizePicks page (Ctrl+A, Ctrl+C), or type:\nStephen Curry 28.5 Points\nJayson Tatum 8.5 Rebounds\nTyrese Maxey 6.5 Assists"} />
         <div className="row gap wrap controls">
@@ -83,7 +105,7 @@ export default function BestLines() {
           <label className="inline check">
             <input type="checkbox" checked={wellTestedOnly} onChange={(e) => setWellTestedOnly(e.target.checked)} /> Only well-tested stats
           </label>
-          <button className="primary" disabled={busy} onClick={rank}>{busy ? "Running every line…" : "Find the best lines"}</button>
+          <button className="primary" disabled={busy} onClick={() => rank()}>{busy ? "Running every line…" : "Find the best lines"}</button>
           <button className="ghost" title="Empty the box and clear the results" onClick={clear}>Clear</button>
           <span className="muted small">{busy ? "about 10-30 seconds for a full board" : ""}</span>
         </div>
