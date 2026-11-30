@@ -212,7 +212,7 @@ experiments.py  tune.py  learning_curve.py                                      
 
 | Command | What it does |
 |---|---|
-| `python webapp.py` | Starts the web app (or double-click `NBALine.bat`) |
+| `python webapp.py` | Starts the web app (or double-click `NBALine.bat`). `--port 5077 --no-save` runs a test copy that doesn't keep pasted boards or checked lines |
 | `python fetch_data.py` | Downloads the latest box scores, shot charts, lineups, tracking and hustle stats |
 | `python train.py` | Trains the points model |
 | `python stat_models.py --train` | Trains the other 25 stat models (`--evaluate` tests them) |

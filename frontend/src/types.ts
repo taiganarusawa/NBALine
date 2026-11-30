@@ -56,6 +56,7 @@ export interface LineResult {
   home?: boolean;
   game_date?: string;
   game_id?: string;
+  tipoff_utc?: string;
   tip_local?: string;
   started?: boolean;
   injury_report?: string | null;
@@ -112,6 +113,9 @@ export interface BoardResult {
   other: LineResult[];
   /** The lineups to play from this board (lineup.py). Missing on a board ranked before they existed. */
   lineups?: Lineup[];
+  /** The same lineups from just the games starting close together, earliest first (lineup.tip_windows).
+   *  Empty when every game starts in one window. */
+  windows?: TipWindow[];
   /** Each stat's record on lines like a lineup's: shown at `at_least` or more (calibration.stat_records). */
   stat_records?: { at_least: number; stats: Record<string, LineRecord> };
 }
@@ -139,6 +143,18 @@ export interface LineTypeRecord {
   high: number;
   said: number;
   verdict: "few" | "too_sure" | "cautious" | "fair";
+}
+
+/** Games on a board that start within an hour of the first of them, with lineups from just their lines. */
+export interface TipWindow {
+  /** The first game's tip-off (UTC): the same window keeps its key when the board is ranked again. */
+  key: string;
+  /** "4:00 PM", or "4:00–5:00 PM" when its games start at different times. */
+  label: string;
+  games: number;
+  /** How many of its games have their starting lineups confirmed by NBA.com. */
+  confirmed: number;
+  lineups: Lineup[];
 }
 
 /** The Best lineup card's choices: standard lines (a Flex), safer (Goblins) or high risk (Demons). */

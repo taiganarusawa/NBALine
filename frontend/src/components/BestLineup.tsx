@@ -10,7 +10,7 @@ import { pct, plural } from "../format";
 import { useKept } from "../kept";
 import { tipProps } from "../labels";
 import { loadLineupSize, saveLineupSize } from "../storage";
-import type { BoardResult, LineRecord, LineResult, LineTypeRecord, Lineup, LineupOption } from "../types";
+import type { BoardResult, LineRecord, LineResult, LineTypeRecord, Lineup, LineupOption, TipWindow } from "../types";
 import { LineTypeBadge } from "./Badges";
 import Seg, { type SegOption } from "./Seg";
 
@@ -50,16 +50,24 @@ export function LosingBadge({ stat, r, atLeast }: { stat: string; r: LineRecord;
   return <span className="badge bad" {...tipProps(`${recordTip(stat, r, atLeast)} Left out of the Best lineup.`)}>⚠ Losing record</span>;
 }
 
+const ALL_GAMES = "all";
+
 /** The Best lineup card: the three options, one shown at a time (the choice is kept), and for standard
- *  lines a 6- or 5-pick Flex (remembered in this browser). The switch shows only when they differ. */
-export default function BestLineups({ lineups, records }: { lineups: Lineup[]; records: Records }) {
+ *  lines a 6- or 5-pick Flex (remembered in this browser). The switch shows only when they differ.
+ *  When the board's games start at different times, the lineup can also come from just the games
+ *  starting close together (`windows`): an entry locks when its first game starts, so its picks for
+ *  later games use what was known then. */
+export default function BestLineups({ lineups, windows, records }: { lineups: Lineup[]; windows: TipWindow[]; records: Records }) {
   const [choice, setChoice] = useKept<LineupOption>("board.lineup", "standard");
+  const [windowKey, setWindowKey] = useKept("board.window", ALL_GAMES);
   const [size, setSize] = useState(loadLineupSize);
-  const six = lineups.find((l) => l.key === "flex6"), five = lineups.find((l) => l.key === "flex5");
+  const win = windows.find((w) => w.key === windowKey);   // gone once its games start: back to All games
+  const these = win ? win.lineups : lineups;
+  const six = these.find((l) => l.key === "flex6"), five = these.find((l) => l.key === "flex5");
   const canSwitch = six?.size === 6 && five?.size === 5;
-  const shown = (choice === "standard" ? (canSwitch && size === 5 ? five : six) : lineups.find((l) => l.option === choice))
-    || lineups[0];
-  const options = OPTIONS.filter((o) => lineups.some((l) => l.option === o.value));
+  const shown = (choice === "standard" ? (canSwitch && size === 5 ? five : six) : these.find((l) => l.option === choice))
+    || these[0];
+  const options = OPTIONS.filter((o) => these.some((l) => l.option === o.value));
   function pickSize(value: "6" | "5") {
     const n = value === "5" ? 5 : 6;
     setSize(n);
@@ -76,17 +84,38 @@ export default function BestLineups({ lineups, records }: { lineups: Lineup[]; r
         </span>
       </div>
       <div className="row gap wrap">
+        {windows.length > 0 && (
+          <Seg small label="Which games" value={win?.key ?? ALL_GAMES} onChange={setWindowKey} options={[
+            { value: ALL_GAMES, label: "All games", title: "Picks from every game on the board" },
+            ...windows.map((w) => ({ value: w.key, label: w.label, title: `Only the ${plural(w.games, "game")} starting ${w.label}` })),
+          ]} />
+        )}
         {options.length > 1 && <Seg small label="Which lineup" value={shown.option} onChange={setChoice} options={options} />}
         {shown.option === "standard" && canSwitch && (
           <Seg small label="How many picks" value={String(size) as "6" | "5"} onChange={pickSize} options={SIZES} />
         )}
       </div>
-      <LineupBody key={shown.key} l={shown} records={shown.option === "standard" ? records : undefined} />
+      {windows.length > 0 && <WindowNote win={win} />}
+      <LineupBody key={`${win?.key ?? ALL_GAMES}-${shown.key}`} l={shown} where={win ? `in the ${win.label} games` : "tonight"}
+        records={shown.option === "standard" ? records : undefined} />
     </div>
   );
 }
 
-function LineupBody({ l, records }: { l: Lineup; records: Records }) {
+/** Under the start-time choice: what it means for when to build the entry. */
+function WindowNote({ win }: { win?: TipWindow }) {
+  if (!win) {
+    return <p className="small muted">Tonight's games start at different times. An entry locks when its first game starts, so
+      its picks for later games use what's known then. Pick a start time for a lineup of just the games about to start.</p>;
+  }
+  return (
+    <p className="small muted">From the {plural(win.games, "game")} starting {win.label} · starting lineups confirmed for{" "}
+      <b>{win.confirmed} of {win.games}</b>. Rank the board again about 30 minutes before they start: chances move most in
+      that last half hour, as lineups are confirmed and the last injury report comes out.</p>
+  );
+}
+
+function LineupBody({ l, where, records }: { l: Lineup; where: string; records: Records }) {
   const { meta } = useApp();
   const { loadLineup } = useSlip();
   const losing = Object.entries(l.losing || {});
@@ -99,7 +128,7 @@ function LineupBody({ l, records }: { l: Lineup; records: Records }) {
   if (!l.size) {
     return (
       <>
-        <p className="small">Not enough for a {l.sizes.join("- or ")}-pick {kindName(l)} tonight.
+        <p className="small">Not enough for a {l.sizes.join("- or ")}-pick {kindName(l)} {where}.
           {l.picks.length > 0 && ` The ${l.picks.length === 1 ? "one that qualifies" : "ones that qualify"}:`}</p>
         {l.picks.length > 0 && <LineupPicks picks={l.picks} records={records} />}
         {leftOut}

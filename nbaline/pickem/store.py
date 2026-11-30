@@ -77,8 +77,15 @@ def now() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
 
+# False while testing (webapp.py --no-save): pasted boards and checked lines aren't kept, so a test can't
+# add to the record the Results tab grades. Entries you save are still kept.
+keep_lines = True
+
+
 def log_checks(rows: list[dict]):
     """Every line the model analyzed, so its accuracy vs. PrizePicks can be measured on all of them."""
+    if not keep_lines:
+        return
     with db() as con:
         for r in rows:
             con.execute("INSERT INTO checks (created_at, game_date, game_id, started, player_id, player, team, opp,"
@@ -91,6 +98,8 @@ def log_checks(rows: list[dict]):
 def save_board(game_date: str, text: str, lines: int, unread: int):
     """Keep the pasted board text exactly as pasted (skipping an identical re-paste), so it can be
     re-read later: lines the app couldn't use today, line movement, and PrizePicks lines as model input."""
+    if not keep_lines:
+        return
     with db() as con:
         if not con.execute("SELECT 1 FROM boards WHERE game_date = ? AND text = ?", (game_date, text)).fetchone():
             con.execute("INSERT INTO boards (created_at, game_date, text, lines, unread) VALUES (?,?,?,?,?)",

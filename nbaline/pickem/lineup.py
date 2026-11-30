@@ -1,5 +1,6 @@
 """The lineups to play from a ranked board: picks that go well together in one entry, ready to copy into
-PrizePicks. Three options, from the same rules for who can be in one:
+PrizePicks. Each comes from the whole board, and also from just the games starting close together
+(tip_windows, below). Three options, from the same rules for who can be in one:
   * a line from a well-tested stat, for a player who isn't inactive or questionable tonight (if he
     sits, the pick reverts and the entry pays less),
   * and one pick per player, since all of one player's lines rise and fall with his minutes: of the
@@ -31,6 +32,7 @@ shows. Their picks' chances are the model's own: the adjustment is for standard 
 model's Goblin and Demon chances have held up (calibration.line_type_record, shown with the lineup).
 """
 from collections import Counter
+from datetime import datetime, timedelta
 from math import prod
 
 from . import calibration, payouts
@@ -156,3 +158,68 @@ def lineups(ranked: list[dict], more_only: list[dict], records: dict[str, dict])
     (Goblins) and high risk (Demons)."""
     return [standard_lineup(ranked, records), standard_lineup(ranked, records, SIZES[1:]),
             power_lineup(more_only, "goblin", GOBLIN_AT_LEAST), power_lineup(more_only, "demon", DEMON_AT_LEAST)]
+
+
+# ------------------------------------------------------------------ by start time
+# An entry has to be in before its first game tips off, so its picks for later games use what was known
+# then. A line's chance moves most in the last half hour before its game, as NBA.com confirms the starting
+# lineups and the last injury report comes out: replaying Nov 24-28, 2026 at tip-off, picks that only
+# reached 65% by then hit 63% (130 lines), and those the model was 65%+ sure of hours earlier, 51.5% (194).
+# So a lineup can also come from just the games starting close together, built shortly before they start.
+WINDOW_MINUTES = 60   # a window takes every game starting within this long of its first game
+
+
+def tip_windows(rows: list[dict], minutes: int = WINDOW_MINUTES) -> list[dict]:
+    """The games of a board's lines that haven't started, grouped by start time: the earliest game opens a
+    window, which takes every game starting within `minutes` of it; the next game after that opens the
+    next one. Each window, earliest first:
+        key:       its first game's tip-off (UTC), the same however often the board is ranked that day
+        label:     "4:00 PM", or "4:00–5:00 PM" when its games start at different times
+        game_ids:  its games; games: how many
+        confirmed: how many of them have their starting lineups confirmed by NBA.com (both teams, as far
+                   as the board's lines show)"""
+    games: dict[str, dict] = {}
+    for r in rows:
+        gid, tip = r.get("game_id"), r.get("tipoff_utc")
+        if not gid or not tip:
+            continue
+        g = games.setdefault(gid, dict(tip=_utc(tip), utc=tip, local=r.get("tip_local") or "", teams={}))
+        status = (r.get("lineup") or {}).get("status")
+        team = g["teams"].setdefault(r.get("team"), set())
+        if status:
+            team.add(status)
+    windows: list[dict] = []
+    for gid, g in sorted(games.items(), key=lambda kv: kv[1]["tip"]):
+        if not windows or g["tip"] - windows[-1]["start"] > timedelta(minutes=minutes):
+            windows.append(dict(start=g["tip"], key=g["utc"], first=g["local"], last=g["local"], game_ids=[], confirmed=0))
+        w = windows[-1]
+        w["game_ids"].append(gid)
+        w["last"] = g["local"]
+        w["confirmed"] += all("Confirmed" in s for s in g["teams"].values())
+    return [dict(key=w["key"], label=_span(w["first"], w["last"]), game_ids=w["game_ids"],
+                 games=len(w["game_ids"]), confirmed=w["confirmed"]) for w in windows]
+
+
+def lineups_by_window(ranked: list[dict], more_only: list[dict], records: dict[str, dict]) -> list[dict]:
+    """tip_windows, each with `lineups` built from only its games' lines. Empty when every game starts in
+    one window: its lineups would be the same as the whole board's."""
+    windows = tip_windows(ranked + more_only)
+    if len(windows) < 2:
+        return []
+    for w in windows:
+        ids = set(w["game_ids"])
+        w["lineups"] = lineups([r for r in ranked if r["game_id"] in ids],
+                               [r for r in more_only if r["game_id"] in ids], records)
+    return windows
+
+
+def _utc(iso: str) -> datetime:
+    return datetime.fromisoformat(iso.replace("Z", "+00:00"))
+
+
+def _span(first: str, last: str) -> str:
+    """"4:00 PM" for one start time, "4:00–5:00 PM" or "11:30 AM–1:00 PM" for several."""
+    if first == last:
+        return first
+    (t1, m1), (t2, m2) = first.split(" "), last.split(" ")
+    return f"{t1}–{last}" if m1 == m2 else f"{first}–{last}"

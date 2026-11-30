@@ -108,7 +108,7 @@ def final_result(analysis: dict, stat: str, line: float, day: pd.Timestamp) -> d
 
 
 # fields copied from the predictor's result into what the web app receives
-_GAME_FIELDS = ("player_id", "team", "opp", "home", "game_date", "game_id", "tip_local", "started",
+_GAME_FIELDS = ("player_id", "team", "opp", "home", "game_date", "game_id", "tipoff_utc", "tip_local", "started",
                 "injury_report", "injury_missing", "injury_notes", "self_status", "outs", "questionable",
                 "lineup", "start_rate")
 _MODEL_FIELDS = ("proj", "q10", "q50", "q90", "sd", "usual_minutes", "p_over", "p_push", "reasons")   # sd, usual_minutes: the live chance

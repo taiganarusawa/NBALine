@@ -75,6 +75,21 @@ Pick the entry you plan to play and press **Find the best lines**.
 On top of the list, NBALine builds the entry to play. The **Standard / Safer / High risk** buttons
 switch between three options, and the one you pick stays chosen.
 
+**When games start at different times**, a second set of buttons picks which games the lineup comes
+from: **All games**, or one start time, such as **4:00–5:00 PM** (every game starting within an hour
+of the first one).
+
+- An entry locks when its first game starts, so in an All games lineup the picks for later games use
+  what was known then.
+- A line's chance moves most in the last half hour before its game, as NBA.com confirms the starting
+  lineups and the last injury report comes out. Replaying Nov 24-28, 2026 at tip-off, picks that only
+  reached 65% by then hit 63% (130 lines). Picks the model was 65%+ sure of hours earlier and still
+  was at tip-off hit 51.5% (194).
+- So for each start time: rank the board again about 30 minutes before it, pick that start time, and
+  play its lineup. The card shows how many of those games have confirmed lineups.
+- A start time disappears once its games begin. With every game starting within an hour, there's
+  nothing to choose.
+
 **Standard: a 6- or 5-pick Flex of standard lines.** The **6 picks / 5 picks** switch picks which one,
 and this browser remembers it.
 

@@ -189,7 +189,8 @@ def rank_board():
     return jsonify(target=label, break_even=break_even, parsed=len(found), unread=unread,
                    date=str(day.date()), date_note=date_note,
                    stat_records=dict(at_least=payouts.break_even(*lineup.RECORD_ENTRY), stats=records),
-                   lineups=lineup.lineups(groups["ranked"], groups["more_only"], records), **groups)
+                   lineups=lineup.lineups(groups["ranked"], groups["more_only"], records),
+                   windows=lineup.lineups_by_window(groups["ranked"], groups["more_only"], records), **groups)
 
 
 # ---------------------------------------------------------------- entries
@@ -365,7 +366,13 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=5055)
-    port = ap.parse_args().port
+    ap.add_argument("--no-save", action="store_true",
+                    help="for testing: don't keep pasted boards or checked lines (they'd count on the Results tab)")
+    args = ap.parse_args()
+    port = args.port
+    if args.no_save:
+        store.keep_lines = False
+        print("Not saving pasted boards or checked lines (--no-save)")
     try:  # Windows lets a second server share the port silently, so check first
         socket.create_connection(("127.0.0.1", port), timeout=0.5).close()
         print(f"NBALine is already running at  http://127.0.0.1:{port}  (use that window, or close it first)")
