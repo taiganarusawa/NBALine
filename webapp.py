@@ -88,15 +88,13 @@ def page_icons(name):
 
 @app.get("/api/meta")
 def meta():
-    """Everything the page needs at startup: model info, warnings, stats, payouts, entry types."""
+    """Everything the page needs at startup: model info, warnings, stats, payouts and break-evens."""
     _, m = predictor.load_pipeline()
     warnings = predictor.stale_warnings()   # (new code waiting for a restart is shown from /api/version)
     return jsonify(
         today=str(date.today()), model=m["config"], trained_on=m["trained_on"], data_through=m["data_through"],
         warnings=warnings, stats=list(payouts.STATS), modeled=predictor.modeled_stats(),
         payouts=payouts.DEFAULT_PAYOUTS, reverted=payouts.REVERTED_PAYOUTS,
-        targets={k: dict(label=label, break_even=payouts.break_even(kind, n))
-                 for k, (label, kind, n) in payouts.ENTRY_TYPES.items()},
         break_even={kind: {n: payouts.break_even(kind, int(n)) for n in sizes}
                     for kind, sizes in payouts.DEFAULT_PAYOUTS.items()})
 
@@ -161,12 +159,12 @@ def lines_live():
 @app.post("/api/board")
 def rank_board():
     """Read a pasted PrizePicks board, run every line through the models, rank the best picks, and
-    build the lineups to play from them (lineup.py)."""
+    build the lineups to play from them (lineup.py). Lines are ranked by their chance; each one's edge
+    is against the standard lineup's break-even (a 6-pick Flex, 54.2% a pick)."""
     body = request.get_json(force=True)
     text = body.get("text", "")
     day, date_note = ranking.board_date(text, _day(body.get("date")))
-    label, kind, n = payouts.ENTRY_TYPES.get(body.get("target"), payouts.ENTRY_TYPES["flex6"])
-    break_even = payouts.break_even(kind, n)
+    break_even = payouts.break_even(*lineup.RECORD_ENTRY)
 
     teams = lines.teams_on(day)
     if not teams:
@@ -185,10 +183,10 @@ def rank_board():
     known_teams = set(lines.box_scores()["TEAM_ABBREVIATION"].unique())
     groups = ranking.rank_board(found, results, break_even, known_teams)
     # each stat's record on lines like a lineup's (shown at the 6-pick Flex break-even or more)
-    records = calibration.stat_records(payouts.break_even(*lineup.RECORD_ENTRY))
-    return jsonify(target=label, break_even=break_even, parsed=len(found), unread=unread,
+    records = calibration.stat_records(break_even)
+    return jsonify(break_even=break_even, parsed=len(found), unread=unread,
                    date=str(day.date()), date_note=date_note,
-                   stat_records=dict(at_least=payouts.break_even(*lineup.RECORD_ENTRY), stats=records),
+                   stat_records=dict(at_least=break_even, stats=records),
                    lineups=lineup.lineups(groups["ranked"], groups["more_only"], records),
                    windows=lineup.lineups_by_window(groups["ranked"], groups["more_only"], records), **groups)
 

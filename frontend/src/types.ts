@@ -24,7 +24,6 @@ export interface Meta {
   payouts: Payouts;
   /** What a lineup pays when players revert (DNP, or exactly on the line): kind -> picks left -> hits -> multiplier. */
   reverted: Payouts;
-  targets: Record<string, { label: string; break_even: number }>;
   break_even: Record<EntryKind, Record<string, number>>;
 }
 
@@ -103,7 +102,7 @@ export interface LineResult {
 export interface BoardResult {
   date: string;
   date_note: string | null;
-  target: string;
+  /** Each line's edge is against this: the standard lineup's break-even (a 6-pick Flex). */
   break_even: number;
   parsed: number;
   unread: string[];

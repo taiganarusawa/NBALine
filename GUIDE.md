@@ -83,11 +83,15 @@ The page tells you when there's something new:
 
 ### Rank it
 
-Pick the entry you plan to play and press **Find the best lines**.
+Press **Find the best lines**.
 
 - Every line goes through its stat's model.
-- You get the **top 10 picks** (More or Less).
-- Each pick shows the model's chance and how far it clears that entry's break-even.
+- **Top picks** lists the standard lines by the model's chance, best first (10 at a time, More or Less).
+- Each pick shows its chance, how far it clears the 54.2% break-even (a 6-pick Flex, the standard
+  lineup's entry), and a chip with when its game starts.
+- **Show lines from** narrows Top picks and the Goblins & Demons list to one game or one team. Both
+  choices are listed by start time, so the next games to start are at the top. The lineup has its own
+  start-time buttons.
 
 ### Best lineup
 

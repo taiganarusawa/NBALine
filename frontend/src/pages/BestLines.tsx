@@ -26,12 +26,8 @@ const SHOW_FIRST = 10;
 type Entered = Map<string, { side: Side; entry: Entry }[]>;
 
 export default function BestLines() {
-  const { meta, gameDate, setGameDate, toast } = useApp();
+  const { gameDate, setGameDate, toast } = useApp();
   const [text, setText] = useKept("board.text", () => loadBoardText()?.text || "");   // a refresh keeps the pasted board
-  const [target, setTarget] = useKept("board.target", () => {
-    const saved = loadBoardText()?.target;
-    return saved && saved in meta.targets ? saved : "flex6";
-  });
   const [wellTestedOnly, setWellTestedOnly] = useKept("board.wellTestedOnly", true);
   const [ranked, setRanked] = useKept<{ board: BoardResult; at: number } | null>("board.result", null);
   const [error, setError] = useState("");
@@ -58,10 +54,10 @@ export default function BestLines() {
 
   async function rank(boardText = text) {
     if (!boardText.trim()) return toast("Paste some PrizePicks lines first.");
-    saveBoardText(boardText, target);
+    saveBoardText(boardText);
     setBusy(true);
     try {
-      const board = await post<BoardResult>("/api/board", { date: gameDate, text: boardText.trim(), target });
+      const board = await post<BoardResult>("/api/board", { date: gameDate, text: boardText.trim() });
       if (board.date && board.date !== gameDate) setGameDate(board.date);   // the board's weekday set the date
       setRanked({ board, at: Date.now() });
       setError("");
@@ -95,13 +91,6 @@ export default function BestLines() {
         <textarea ref={box} rows={9} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)}
           placeholder={"Paste the whole PrizePicks page (Ctrl+A, Ctrl+C), or type:\nStephen Curry 28.5 Points\nJayson Tatum 8.5 Rebounds\nTyrese Maxey 6.5 Assists"} />
         <div className="row gap wrap controls">
-          <label className="inline">Rank for{" "}
-            <select value={target} onChange={(e) => setTarget(e.target.value)}>
-              {Object.entries(meta.targets).map(([key, t]) => (
-                <option key={key} value={key}>{t.label} (need {pct(t.break_even)} per pick)</option>
-              ))}
-            </select>
-          </label>
           <label className="inline check">
             <input type="checkbox" checked={wellTestedOnly} onChange={(e) => setWellTestedOnly(e.target.checked)} /> Only well-tested stats
           </label>
@@ -118,33 +107,46 @@ export default function BestLines() {
 
 function Board({ board, wellTestedOnly }: { board: BoardResult; wellTestedOnly: boolean }) {
   const keep = (x: LineResult) => !wellTestedOnly || x.reliable;
-  const ranked = board.ranked.filter(keep);
-  const moreOnly = (board.more_only || []).filter(keep);
+  const allRanked = board.ranked.filter(keep);
+  const allMoreOnly = (board.more_only || []).filter(keep);
   const started = (board.live || []).filter(keep);
-  const hidden = board.ranked.length - ranked.length;
-  const beats = ranked.filter((x) => (x.edge ?? 0) > 0).length;
+  const hidden = board.ranked.length - allRanked.length;
   const entered = useEnteredLines(board.date);
+  const games = gamesOf([...allRanked, ...allMoreOnly]);
+  const [gameId, setGameId] = useKept("board.game", "");
+  const [team, setTeam] = useKept("board.team", "");
+  // a game or team that isn't on this board (a new day's board) shows everything
+  const game = games.find((g) => g.id === gameId);
+  const teamOn = games.some((g) => g.teams.includes(team)) && (!game || game.teams.includes(team)) ? team : "";
+  const shows = (x: LineResult) => (!game || x.game_id === game.id) && (!teamOn || x.team === teamOn);
+  const ranked = allRanked.filter(shows);
+  const moreOnly = allMoreOnly.filter(shows);
+  const beats = ranked.filter((x) => (x.edge ?? 0) > 0).length;
 
   return (
     <>
       {board.date_note && <div className="note">{board.date_note}</div>}
       {board.lineups?.length
         ? <BestLineups lineups={board.lineups} windows={board.windows || []} records={board.stat_records} /> : null}
+      {games.length > 1 && (
+        <GameFilter games={games} game={game} team={teamOn} onGame={(id) => { setGameId(id); setTeam(""); }} onTeam={setTeam} />
+      )}
       <div className="card">
         <div className="row between wrap">
-          <h2>Top {SHOW_FIRST} for a {board.target}</h2>
+          <h2>Top picks <span className="muted small">best chance first</span></h2>
           <span className="muted small">
-            Read {board.parsed} lines · {beats} beat the {pct(board.break_even)} break-even{hidden ? ` · ${hidden} less-tested hidden` : ""}
+            {game || teamOn ? `${ranked.length} of ${allRanked.length} lines` : `Read ${board.parsed} lines`} · {beats} beat
+            the {pct(board.break_even)} break-even{hidden ? ` · ${hidden} less-tested hidden` : ""}
           </span>
         </div>
         {ranked.length
-          ? <ShowInSteps items={ranked} step={SHOW_FIRST}
+          ? <ShowInSteps key={`${game?.id}-${teamOn}`} items={ranked} step={SHOW_FIRST}
               render={(x, i) => <BoardRow x={x} rank={i + 1} entered={entered} records={board.stat_records} />} />
-          : <div className="empty">No lines could be ranked.</div>}
-        <p className="muted small">Model % is its chance the pick hits. Only picks above the break-even help you long-term,
-          and two picks on the same player tend to win or lose together.</p>
+          : <div className="empty">{game || teamOn ? "No standard lines for this game or team." : "No lines could be ranked."}</div>}
+        <p className="muted small">Model % is its chance the pick hits. Only picks above the {pct(board.break_even)} break-even
+          (a 6-pick Flex) help you long-term, and two picks on the same player tend to win or lose together.</p>
       </div>
-      {moreOnly.length > 0 && <MoreOnlyLines lines={moreOnly} entered={entered} />}
+      {moreOnly.length > 0 && <MoreOnlyLines key={`${game?.id}-${teamOn}`} lines={moreOnly} entered={entered} />}
       {started.length > 0 && <GamesInProgress lines={started} />}
       {board.unread?.length > 0 && (
         <div className="card"><b>Couldn't use ({board.unread.length})</b>{" "}
@@ -159,6 +161,47 @@ function Board({ board, wellTestedOnly }: { board: BoardResult; wellTestedOnly: 
         </details>
       )}
     </>
+  );
+}
+
+/** A game on the board, for the filters: "DEN @ DET", when it starts, and its two teams (away first). */
+interface Game { id: string; label: string; tip: string; teams: string[] }
+
+/** The board's games, the first to start first. */
+function gamesOf(lines: LineResult[]): Game[] {
+  const games = new Map<string, Game & { utc: string }>();
+  for (const x of lines) {
+    if (!x.game_id || !x.team || !x.opp || games.has(x.game_id)) continue;
+    const [away, home] = x.home ? [x.opp, x.team] : [x.team, x.opp];
+    games.set(x.game_id, { id: x.game_id, label: `${away} @ ${home}`, tip: x.tip_local || "", teams: [away, home], utc: x.tipoff_utc || "" });
+  }
+  return [...games.values()].sort((a, b) => a.utc.localeCompare(b.utc) || a.label.localeCompare(b.label));
+}
+
+/** "Show lines from": one game, or one team, for the lists below. Both lists start time first, so the
+ *  next games to start are at the top. Picking a game narrows the teams to its two. */
+function GameFilter({ games, game, team, onGame, onTeam }: {
+  games: Game[]; game?: Game; team: string; onGame: (id: string) => void; onTeam: (team: string) => void;
+}) {
+  const teams = (game ? [game] : games).flatMap((g) => g.teams.map((t) => ({ team: t, tip: g.tip })));
+  return (
+    <div className="card row gap wrap filters">
+      <b>Show lines from</b>
+      <label className="inline">Game{" "}
+        <select value={game?.id ?? ""} onChange={(e) => onGame(e.target.value)}>
+          <option value="">All games</option>
+          {games.map((g) => <option key={g.id} value={g.id}>{g.tip} · {g.label}</option>)}
+        </select>
+      </label>
+      <label className="inline">Team{" "}
+        <select value={team} onChange={(e) => onTeam(e.target.value)}>
+          <option value="">{game ? "Both teams" : "All teams"}</option>
+          {teams.map((t) => <option key={t.team} value={t.team}>{t.team} · {t.tip}</option>)}
+        </select>
+      </label>
+      {(game || team) && <button className="ghost small" onClick={() => onGame("")}>Show all</button>}
+      <span className="muted small">For the lists below; the lineup has its own start-time buttons.</span>
+    </div>
   );
 }
 
@@ -238,7 +281,8 @@ function BoardRow({ x, rank, entered, records }: {
       <summary className={`brow${pick ? " added" : ""}`}>
         <div className="rank">{rank}</div>
         <div className="bwho"><b>{x.player}</b><span className="chev" aria-hidden="true" />
-          <span className="muted small">{x.team} {x.home ? "vs" : "@"} {x.opp} · {x.tip_local}</span>
+          <span className="muted small">{x.team} {x.home ? "vs" : "@"} {x.opp}</span>{" "}
+          {x.tip_local && <span className="chip" title="When his game starts">{x.tip_local}</span>}
           <div className="small">{x.stat} <b>{x.line}</b> ·{" "}
             {x.yes_no ? `chance it happens ${pct(x.p_over)}`
               : <span className="hint" {...tipProps(TIPS.median)}>average {x.proj}, median {x.q50}</span>}{" "}

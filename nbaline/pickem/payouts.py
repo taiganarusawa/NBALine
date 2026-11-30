@@ -44,14 +44,6 @@ REVERTED_PAYOUTS = {
     "power": {"5": {"5": 20}, "4": {"4": 10}, "3": {"3": 5}, "2": {"2": 3}, "1": {"1": 1.5}},
 }
 
-# The entry you plan to play -> (label, kind, picks). Best lines ranks a board against its break-even.
-ENTRY_TYPES = {
-    "flex6": ("6-pick Flex", "flex", 6), "flex5": ("5-pick Flex", "flex", 5),
-    "power6": ("6-pick Power", "power", 6), "power5": ("5-pick Power", "power", 5),
-    "power4": ("4-pick Power", "power", 4), "power3": ("3-pick Power", "power", 3),
-    "power2": ("2-pick Power", "power", 2),
-}
-
 # PrizePicks stat name -> how to compute it from a box score
 STATS = {
     "Points": {"PTS": 1},

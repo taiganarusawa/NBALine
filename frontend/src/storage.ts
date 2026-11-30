@@ -47,11 +47,11 @@ export function loadSlip(): { slip: SlipPick[]; kind: EntryKind } {
 export const saveSlip = (slip: SlipPick[], kind: EntryKind) => write(SLIP_KEY, { slip, kind });
 
 /** The last pasted board, if it was pasted in the last 12 hours. */
-export function loadBoardText(): { text: string; target?: string } | null {
-  const saved = read<{ text: string; target?: string; at: number }>(BOARD_KEY);
+export function loadBoardText(): { text: string } | null {
+  const saved = read<{ text: string; at: number }>(BOARD_KEY);
   return saved && Date.now() - saved.at < BOARD_KEEP_MS ? saved : null;
 }
-export const saveBoardText = (text: string, target: string) => write(BOARD_KEY, { text, target, at: Date.now() });
+export const saveBoardText = (text: string) => write(BOARD_KEY, { text, at: Date.now() });
 export const forgetBoardText = () => forget(BOARD_KEY);
 
 /** The Standard lineup's size: a 6-pick Flex (the default) or a 5-pick Flex. */
