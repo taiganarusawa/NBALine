@@ -28,7 +28,7 @@ from collections import defaultdict
 import pandas as pd
 
 from . import lines
-from .payouts import STATS
+from .payouts import STATS, one_team_left
 
 USUAL_GAMES = 10       # "usually" = his average over his last 10 games before this one
 UNUSUAL_GAMES = 10     # "his most ... in N games" is said from N = 10 up
@@ -108,6 +108,8 @@ def entry_summary(picks: list[dict]) -> str:
         parts.append(f"{len(removed)} removed ({', '.join(sorted(why))})")
     if len(graded) == 1 and any(p["result"] == "void" for p in removed):
         parts.append("refunded: PrizePicks doesn’t pay a lineup a DNP leaves with one pick")
+    elif one_team_left([p["result"] for p in picks], [p.get("team") for p in picks]):
+        parts.append("refunded: a DNP left only one team’s players, and PrizePicks needs two teams")
     return " · ".join(parts)
 
 

@@ -326,6 +326,9 @@ For a 6-pick Flex:
     A 2-pick Power with one tie and one hit paid 1.5x (Nov 19, 2026).
   - After a **DNP** (he didn't play), the entry is **refunded**, whatever the other pick did. A 2-pick
     Power with Diabaté out and Durant missing was refunded $5 (Nov 28, 2026).
+- **A DNP that leaves only one team's players** gets the entry refunded too, since a lineup needs two
+  teams. A 3-pick Power with two Hornets and one Heat player who sits is refunded, whatever the
+  Hornets did. A tie that does the same doesn't count.
 - The slip shows this table under **If players revert**, editable like the payouts. Goblins and
   Demons change it.
 - **If PrizePicks paid a different amount,** press **Edit** on that graded entry and type what it paid.

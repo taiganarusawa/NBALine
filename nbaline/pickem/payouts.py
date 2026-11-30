@@ -162,6 +162,17 @@ REVERTED = ("push", "void")
 SHOW_PUSH_TIER = 0.001    # an amount only a push can lead to is listed from this chance (0.1%) up
 
 
+def one_team_left(results: list[str | None], teams: list[str | None] | None) -> bool:
+    """PrizePicks' same-team rule: a lineup needs players from two teams, so when DNPs leave only one
+    team's players in it (two or more picks), it's refunded. results: each pick's result, None for one
+    still to come (counted as still in); teams: each pick's team, in the same order. A pick with no
+    team on record can't be judged, so then it's False."""
+    if not teams or "void" not in results:
+        return False
+    still_in = [t for r, t in zip(results, teams) if r not in REVERTED]
+    return len(still_in) >= 2 and all(still_in) and len(set(still_in)) == 1
+
+
 def ending_chances(chances: list[float], pushes: list[float]) -> np.ndarray:
     """P(k picks hit and j push), as an array [k, j], for picks that each hit with chance c if they don't
     push, and push (land exactly on the line, so they revert) with chance q, independently."""
@@ -176,7 +187,8 @@ def ending_chances(chances: list[float], pushes: list[float]) -> np.ndarray:
 
 
 def outcome_chances(results: list[str | None], chances: list[float | None], kind: str, stake: float,
-                    payouts: dict, pushes: list[float] | None = None) -> dict | None:
+                    payouts: dict, pushes: list[float] | None = None,
+                    teams: list[str | None] | None = None) -> dict | None:
     """What an entry can still pay and how likely each amount is, part-way through: picks already
     decided count as they ended ('hit', 'miss', or reverted: 'push' / 'void'), and each pick still to
     be decided (result None) pushes with its push chance (0 when not given: a .5 line can't push) and
@@ -188,14 +200,20 @@ def outcome_chances(results: list[str | None], chances: list[float | None], kind
                ("4 of 4" after one more push) from SHOW_PUSH_TIER up. Then a refund, if the picks left
                can be too few to pay on ({"refund": True}), and last "nothing" (hits None).
         expected (the average payout), p_profit (pays more than the stake), p_cash (pays anything)
+    teams: each pick's team, for the same-team rule (one_team_left): once DNPs have left one team's
+    players, it's a refund whatever happens next, since picks still to come can only leave fewer.
     None if a pick still to be decided has no chance (no model for its stat)."""
     pushes = pushes or [0.0] * len(results)
     todo = [(c, q or 0.0) for r, c, q in zip(results, chances, pushes) if r is None]
-    if any(c is None for c, _ in todo):
-        return None
     n, hits = len(results), results.count("hit")
     gone = [r for r in results if r in REVERTED]      # already reverted, as they ended (a DNP isn't a tie)
     reverted = len(gone)
+    if one_team_left(results, teams):
+        return dict(tiers=[dict(hits=None, of=0, pays=stake, chance=1.0, pushes=None, refund=True),
+                           dict(hits=None, of=n - reverted, pays=0.0, chance=0.0, pushes=0)],
+                    expected=stake, p_profit=0.0, p_cash=1.0)
+    if any(c is None for c, _ in todo):
+        return None
     dist = ending_chances([c for c, _ in todo], [q for _, q in todo])   # [k more hits, j more pushes]
     tiers, nothing, refunded = [], 0.0, 0.0
     expected = p_profit = p_cash = 0.0
@@ -233,19 +251,21 @@ def break_even(kind: str, n: int, payouts: dict | None = None) -> float | None:
     return round(hi, 4)
 
 
-def settle(results: list[str], kind: str, stake: float, payouts: dict) -> tuple[str, float]:
+def settle(results: list[str], kind: str, stake: float, payouts: dict,
+           teams: list[str | None] | None = None) -> tuple[str, float]:
     """results: 'hit' / 'miss' / 'push' / 'void' for every pick. Returns (status, payout).
     With every pick decided, the entry's own table pays. With some reverted (push or void), its
     reverted payouts for the picks left do (the entry's own, saved with it, or REVERTED_PAYOUTS).
     Either way with the entry's profit boost. Refunded: all reverted, one pick left after a DNP
-    (void; after only ties it pays as a 1-pick lineup), or no reverted payout for that many picks."""
+    (void; after only ties it pays as a 1-pick lineup), only one team's players left after a DNP
+    (one_team_left, given each pick's team), or no reverted payout for that many picks."""
     live = [r for r in results if r in ("hit", "miss")]
     left, hits = len(live), live.count("hit")
     if left == len(results):
         table = payouts.get(kind, {}).get(str(left))
     else:
         table = (payouts.get("reverted") or REVERTED_PAYOUTS).get(kind, {}).get(str(left))
-    if not left or table is None or (left == 1 and "void" in results):
+    if not left or table is None or (left == 1 and "void" in results) or one_team_left(results, teams):
         return "refund", stake
     m = boosted(float(table.get(str(hits), 0)), payouts.get("boost"))
     pay = round(stake * m + 1e-9, 2)   # to the cent, half a cent up ($1.325 -> $1.33, not float's $1.32)

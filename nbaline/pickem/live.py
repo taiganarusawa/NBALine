@@ -323,14 +323,15 @@ def open_entries_live(entries: list[dict], latest: dict | None = None) -> dict:
         best = [s if s in decided else "hit" for s in states]     # everything left hits
         worst = [s if s in decided else "miss" for s in states]   # everything left misses
         chances, pushes = zip(*[_chance_now(p, out_picks.get(p["id"], {}), latest.get(p["id"])) for p in e["picks"]])
+        teams = [p.get("team") for p in e["picks"]]   # for PrizePicks' same-team rule
         out_entries[e["id"]] = dict(
             hit=states.count("hit"), lost=states.count("miss"), live=states.count("live"),
             pending=states.count("pending"), other=states.count("push") + states.count("void"),
-            best=settle(best, e["kind"], e["stake"], e["payouts"])[1],
-            locked=settle(worst, e["kind"], e["stake"], e["payouts"])[1],
+            best=settle(best, e["kind"], e["stake"], e["payouts"], teams)[1],
+            locked=settle(worst, e["kind"], e["stake"], e["payouts"], teams)[1],
             done=all(s in decided for s in states),
             odds=outcome_chances([s if s in decided else None for s in states], list(chances),
-                                 e["kind"], e["stake"], e["payouts"], list(pushes)))
+                                 e["kind"], e["stake"], e["payouts"], list(pushes), teams))
     states = [v["state"] for v in out_picks.values()]
     return dict(picks=out_picks, entries=out_entries, live="live" in states, pending="pending" in states,
                 feed_down=any(v.get("feed_down") for v in out_picks.values()))

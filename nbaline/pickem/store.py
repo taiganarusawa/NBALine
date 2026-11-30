@@ -169,7 +169,8 @@ def list_entries() -> list[dict]:
             e["payouts"] = json.loads(e["payouts"])
             e["picks"] = [dict(r) for r in con.execute("SELECT * FROM picks WHERE entry_id = ? ORDER BY id", (e["id"],))]
             if e["paid_set"] is not None:   # you typed in what PrizePicks paid: what the app had worked out, beside it
-                e["calculated"] = settle([p["result"] for p in e["picks"]], e["kind"], e["stake"], e["payouts"])[1]
+                e["calculated"] = settle([p["result"] for p in e["picks"]], e["kind"], e["stake"], e["payouts"],
+                                         [p["team"] for p in e["picks"]])[1]
     return entries
 
 
@@ -232,13 +233,14 @@ def _recheck_recent(con) -> int:
 
 
 def _pick_results(con, eid: int) -> list:
-    return [r["result"] for r in con.execute("SELECT result FROM picks WHERE entry_id = ?", (eid,))]
+    return [r["result"] for r in con.execute("SELECT result FROM picks WHERE entry_id = ? ORDER BY id", (eid,))]
 
 
 def _settle(con, e, results: list | None = None):
-    """Settle one entry from its picks' results and save it: the PrizePicks way, from its payout table,
-    or with what PrizePicks really paid, if you typed it in (paid_set)."""
-    status, pay = settle(results or _pick_results(con, e["id"]), e["kind"], e["stake"], json.loads(e["payouts"]))
+    """Settle one entry from its picks' results (in pick order) and save it: the PrizePicks way, from its
+    payout table and its picks' teams, or with what PrizePicks really paid, if you typed it in (paid_set)."""
+    teams = [r["team"] for r in con.execute("SELECT team FROM picks WHERE entry_id = ? ORDER BY id", (e["id"],))]
+    status, pay = settle(results or _pick_results(con, e["id"]), e["kind"], e["stake"], json.loads(e["payouts"]), teams)
     if e["paid_set"] is not None and e["paid_set"] != pay:
         status, pay = paid_status(e["paid_set"], e["stake"]), e["paid_set"]
     con.execute("UPDATE entries SET status = ?, payout = ?, graded_at = ? WHERE id = ?", (status, pay, now(), e["id"]))
