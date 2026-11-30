@@ -70,7 +70,11 @@ def _find_stat(text: str) -> str | None:
 #   26.5
 #   Points
 #   LessMore                <- "More" alone = More-only line (Goblin/Demon, different payout)
+# A game already in progress shows the score where the start time goes ("LAC 54@ GSW 61", "GSW 61vs LAC 54",
+# or "MEM vs DEN" just as it starts), then "Cur. 6", his stat so far. Those cards are set aside, but they're
+# still cards: their buttons belong to them, not to the card above.
 _BULLET = re.compile(r"^[*•·]\s*")
+_LIVE = re.compile(r"^[A-Z]{2,4}\s*\d*\s*(?:vs|@)\s*[A-Z]{2,4}(?:\s*\d+)?$")
 _HDR = re.compile(r"^([A-Z]{2,4})\s*-\s*([GFC](?:\s*-\s*[GFC])*)$")
 _KIND = re.compile(r"(Goblin|Demon)$")
 _POP = re.compile(r"^\d+(?:\.\d+)?\s*[KM]$", re.I)
@@ -101,11 +105,15 @@ def board_days(text: str) -> set[str]:
 def _cards(text: str) -> list[dict]:
     """Split a copied PrizePicks page into cards. Every card has a game line ("vs MIL Tue 4:30pm")
     right under the player's name, so cards are found from those; the team line above the name
-    ("NYK - G") is used when it's there (some sections, like Trending, may leave it out)."""
+    ("NYK - G") is used when it's there (some sections, like Trending, may leave it out). A card from a
+    game in progress (its score in place of the game line) comes back as {"live": True, "name"}."""
     lines = _clean_lines(text)
-    games = [i for i, l in enumerate(lines) if _GAME.match(l)]
+    games = [i for i, l in enumerate(lines) if _GAME.match(l) or _LIVE.match(l)]
     cards = []
     for k, gi in enumerate(games):
+        if _LIVE.match(lines[gi]):   # a game in progress: set aside, but it ends the card above
+            cards.append(dict(live=True, name=lines[gi - 1] if gi >= 1 else None))
+            continue
         name = lines[gi - 1] if gi >= 1 else None
         if name and (_HDR.match(name) or _POP.match(name) or _PURE.match(name) or _BTN.match(name)):
             name = None
@@ -166,7 +174,11 @@ def _parse_cards(cards: list[dict], player_names: list[str], teams: dict, day: s
         return None
 
     found, unread, seen = [], [], set()
-    for c in cards:
+    live = sum(1 for c in cards if c.get("live"))
+    if live:
+        unread.append(f"{live} card{'s' if live > 1 else ''} from games already in progress (PrizePicks shows "
+                      "the score instead of the start time once a game begins)")
+    for c in (c for c in cards if not c.get("live")):
         line = f"{c['line']:g}" if c["line"] is not None else "?"
         team = f" ({c['team']})" if c["team"] else ""
         desc = f"{c['name'] or '?'}{team} {line} {c['stat_text'] or ''}".strip()

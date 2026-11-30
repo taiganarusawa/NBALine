@@ -192,6 +192,8 @@ These are listed with the reason, rather than guessed:
 - first-half, quarter and other part-game lines
 - stats PrizePicks has that NBALine doesn't model
 - names it doesn't know, or that match more than one player
+- cards from games already in progress when the board was copied (PrizePicks shows the score instead of
+  the start time), counted in one note. Games that start after you copy are followed live (below).
 
 ### Games in progress
 
