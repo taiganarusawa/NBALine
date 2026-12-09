@@ -831,6 +831,71 @@ Saved as `experiments/stat_ab_inherit_tune.csv` and `_2025-2026.csv` (both perio
 with these inputs projects Mitchell at 10.8 instead of 10.5. The models learn the usual effect (about 2 more
 shots for the player in line for most of them), and a night with nine players out is far outside it.
 
+## 4o. Teammate load (`E18_team_load`, December 2026)
+
+Found by a research pass in December 2026: four separate looks at what the models miss (opponent and
+matchups, schedule, travel and referees, teammates and role, how the chances are made). Only this one held up.
+The others are in 4p.
+
+The absence inputs count who is **out**. Teammate load compares tonight's whole rotation with the one his
+averages came from, so it also sees a star **coming back**, which cuts everyone else's share.
+
+- His usual X: his average over his previous 10 games (X: minutes, shots, points, rebounds, assists, threes,
+  and possessions used, FGA + 0.44 FTA + TOV).
+- Tonight's load: the usual X of the rotation teammates playing (15+ minutes a game lately), added up; and its
+  recent-weighted average over his previous games (halflife 5, like `<key>_EWM`).
+- `TMADJ_X` = usual X x ((usual X + that average) / (usual X + tonight's load) - 1): the change in his X if the
+  team's total is shared in proportion to everyone's usual numbers.
+- Each model gets minutes and its closest stat (`features.TEAM_LOAD_MATCH`): shots for the shot stats, points
+  for the points combos, rebounds, assists, threes, possessions for free throws, turnovers, steals and fouls.
+
+Training counts the teammates in the box score. For an upcoming game (`features._expected_team_load`) they are
+the team's players this season who are still on it and aren't out. "Out" is the official injury report, and,
+since December 2026 for every absence input, NBA.com's posted lineups: a player on the inactive list, or missing
+from a team's full listed roster (10+ players, five starting; `predictor.FULL_ROSTER`). The injury report alone
+missed Phoenix's Jalen Green on Dec 6, 2026: replaying that night before tip-off, shots freed up by absent
+teammates went from 93% to 100% matching the box score, and teammate load from 0.91-0.97 to 0.98 correlation.
+
+**Stat models** (`stat_models.py --ab team_load`), Brier at the usual line x 1000, 95% interval by night:
+
+| | 2023-24 + 2024-25 | 2025-26 + 2026-27 |
+|---|---|---|
+| FG Attempted | -1.29 [-1.72, -0.88] | -1.61 [-2.11, -1.13] |
+| 3-PT Attempted | -0.71 [-1.03, -0.39] | -1.17 [-1.55, -0.75] |
+| Two Pointers Attempted | -0.89 [-1.30, -0.52] | -1.16 [-1.61, -0.73] |
+| Pts+Asts, Pts+Rebs+Asts, Fantasy Score, Pts+Rebs, Rebs+Asts | -0.81 to -0.90 | -0.76 to -1.00 |
+| FG Made, Two Pointers Made, Defensive Rebounds, Rebounds, Assists | -0.55 to -0.79 | -0.38 to -0.69 |
+| Turnovers, Personal Fouls, Steals | -0.21 to -0.39 | -0.27 to -0.42 |
+| 3-PT Made | -0.47 [-0.71, -0.23] | -0.15 [-0.36, +0.07] |
+| Free Throws Attempted / Made, Offensive Rebounds | no clear difference | -0.20 to -0.45, better |
+| Blks+Stls, Blocks, Double/Triple Doubles, Dunks | no clear difference | no clear difference |
+
+All intervals in the first rows leave out zero; none of the 25 got worse in either period. Saved as
+`experiments/stat_ab_team_load_tune.csv` and `_2025-2026.csv`. On the graded PrizePicks lines (2026 fold,
+retrained before them) it lowered the Brier for 17 of 23 stats, clearly for FG Attempted (AUC 0.555 -> 0.572),
+Rebs+Asts and Personal Fouls.
+
+**Points** (`experiments.py`): CRPS on 2022-23 to 2024-25 -0.0176 [-0.0210, -0.0142] against E14_return,
+and on 2025-26 and 2026-27 -0.0087 [-0.0133, -0.0040] (FINAL_TL against FINAL). Unlike E17, better in both.
+This season's average projection runs 0.3 points high with it (0.1 before); the chance adjustment absorbs that.
+
+## 4p. What else the December 2026 research tried
+
+All tested walk-forward by season and on the graded PrizePicks lines; nothing below was adopted.
+
+- **How the chances are made:** the count distributions are well calibrated on unseen seasons (each tenth of
+  outcomes lands 9.3-10.4% of the time), so the lean toward Less isn't their shape. Making the model less sure
+  only where it's shakier (minutes swings, role changes, far from his average) tied the one shared shrink
+  within 0.0001. Minutes first, then per-minute rates: a 50/50 blend cut rebound error 0.25%, no clearer on lines.
+- **Opponent and matchups:** 29 inputs (what the opponent allows by position, its rebounding, turnover and foul
+  rates, its absences, his record against it, NBA.com's who-guards-whom data for 2024-25 and 2025-26). Only the
+  opponent's defensive-rebound effect helped on 2023-24 to 2025-26 (about -0.0003), and not on 2026-27.
+- **Schedule, travel and referees:** referee crews for 2025-26 and 2026-27 (1 of 18 tests better, chance
+  level; BoxScoreSummaryV2 has no officials for 2025-26, V3 does), and 27 travel and fatigue inputs (distance,
+  time zones, altitude, road trips, games in the last days, rest hours, tip time): all under 0.0005.
+- **Calibration ideas** that looked good on Nov 10-28 lines and failed on Nov 29-Dec 7: a keep per stat group
+  (volume stats trusted more), a More/Less shift per stat, home/away, and fading the most-picked trending lines.
+
 ---
 
 ## 5. What would actually move the needle next

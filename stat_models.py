@@ -193,13 +193,15 @@ def ab_test(group: str, folds: list[int], keys: list | None = None, at_once: int
     out, added = AB_TESTS[group]
     ev = pd.read_csv(OUT / "stat_models.csv").set_index("key")
     keys = keys or [k for k in F.OTHER_STATS if k in ev.index]
+    added_for = added if callable(added) else lambda key: added   # the same inputs for every stat, or its own
     jobs = [(key, S, changed) for key in keys for S in folds for changed in (False, True)]
     df = F.load_features()
-    rows = df[_columns([stat_recipe(key, ev.loc[key]["dist"]) for key in keys], keys, out + added)]
+    extra = list(dict.fromkeys(out + [c for key in keys for c in added_for(key)]))
+    rows = df[_columns([stat_recipe(key, ev.loc[key]["dist"]) for key in keys], keys, extra)]
     del df
     scored = {}   # (key, fold, changed) -> each test row's squared error and night
     with training_workers(rows, at_once) as pool:
-        futures = {pool.submit(_ab_fold, key, S, out, added, changed, ev.loc[key]["dist"]): (key, S, changed)
+        futures = {pool.submit(_ab_fold, key, S, out, added_for(key), changed, ev.loc[key]["dist"]): (key, S, changed)
                    for key, S, changed in jobs}
         for job in as_completed(futures):
             key, S, changed = futures[job]
@@ -239,9 +241,11 @@ def night_bootstrap(diff: np.ndarray, nights: np.ndarray, draws: int = 1000) -> 
 
 # Input changes to test, as (inputs taken out, inputs put in). Most add a group; tracking_rel swaps the
 # tracking inputs for the same ones measured against the league under the same counting (TRAINING.md 4h).
+# team_load gives each stat its own inputs (a function of the stat): minutes and its closest stat.
 AB_TESTS = {"lineups": ([], F.LINEUPS), "tracking": ([], F.TRACKING), "shots": ([], F.SHOTS),
             "tracking_rel": (F.TRACKING, F.TRACKING_REL), "hustle": ([], F.HUSTLE), "return": ([], F.RETURN),
-            "margin": ([], F.MARGIN), "opp_shots": ([], F.OPP_SHOTS), "inherit": ([], F.INHERIT)}
+            "margin": ([], F.MARGIN), "opp_shots": ([], F.OPP_SHOTS), "inherit": ([], F.INHERIT),
+            "team_load": ([], F.team_load_inputs)}
 
 
 def _ab_fold(key: str, S: int, out: list, added: list, changed: bool, dist: str) -> dict:

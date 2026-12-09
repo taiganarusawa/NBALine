@@ -142,6 +142,7 @@ def _injury_info(game, team: str, opp: str, roster: pd.DataFrame, names: pd.Data
 # ---------------------------------------------------------------- model inputs
 
 _RESOLVED = ("opp", "home", "game", "self_status", "inj")   # what _resolve adds to a request
+FULL_ROSTER = 10   # players a team's posted lineup must list before anyone missing from it counts as out
 
 
 def _resolve(r, names, team_ids, p, cur, game_date, use_schedule=True, use_injuries=True):
@@ -228,6 +229,22 @@ def predict_requests(reqs: list[dict], game_date: pd.Timestamp, use_schedule: bo
                              opp=r["opp"].upper(), role=role))
     if not resolved:
         return None
+    # NBA.com's lineups, once a team's is posted, list its whole roster for tonight: a player missing from it isn't
+    # with the team (traded, released, away), and one on its inactive list sits. Both catch absences the injury
+    # report misses (on Dec 6, 2026, Phoenix's Jalen Green was on neither), so they count as out too.
+    # A team counts as posted only with its full roster listed (FULL_ROSTER players, five of them starting):
+    # a player traded since his last game is listed under his new team, and an early list may be shorter. For
+    # any other team only the inactive list is used.
+    if lineup:
+        team_of = names.set_index("PLAYER_ID")["TEAM_ID"]
+        listed = pd.Series([team_of.get(pid) for pid in lineup]).value_counts()
+        starters = pd.Series([team_of.get(pid) for pid, role in lineup.items() if role[0]]).value_counts()
+        whole = {tid for tid in listed.index if listed[tid] >= FULL_ROSTER and starters.get(tid, 0) >= 5}
+        for gid in overrides:
+            for tid in {t for g, t in new_t if g == gid}:
+                mates = team_of.index[team_of == tid]
+                overrides[gid] |= {pid for pid in mates if (pid in lineup and lineup[pid][2])
+                                   or (tid in whole and pid not in lineup)}
 
     older = full[(full["SEASON"] < first) & full["PLAYER_ID"].isin({pid for _, pid in new_p})]
     p = pd.concat([older, p, pd.DataFrame(new_p.values())], ignore_index=True)

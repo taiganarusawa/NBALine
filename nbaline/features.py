@@ -118,6 +118,25 @@ MARGIN_SD = 13.4        # how far final margins land from the expected one (typi
 # tested weaker.
 # Used by the stats in WITH_INHERIT.
 INHERIT = ["INHERIT_FGA", "INHERIT_AST", "INHERIT_REB"]
+# Teammate load (E18, TRAINING.md 4o): how much of the team's minutes, shots, points... tonight's rotation
+# teammates usually take, against the games his own averages came from. Unlike the absence inputs it also
+# sees a star coming back. TMADJ_X: the change in his X if the team's X is shared in proportion to everyone's
+# usual values (positive: more for him). Each stat model gets minutes and its closest stat (TEAM_LOAD_MATCH).
+TEAM_LOAD_STATS = ("MIN", "FGA", "PTS", "REB", "AST", "FG3A", "USGP")   # USGP: FGA + 0.44 FTA + TOV
+TEAM_LOAD = [f"TMADJ_{x}" for x in TEAM_LOAD_STATS]
+ROTATION_MIN = 15   # minutes a game (his last 10) that count a teammate as part of the rotation
+TEAM_LOAD_MATCH = {"XFGA": "FGA", "X2PA": "FGA", "X2PM": "FGA", "XFGM": "FGA",
+                   "PTS": "PTS", "PRA": "PTS", "PR": "PTS", "PA": "PTS", "FS": "PTS",
+                   "REB": "REB", "RA": "REB", "XDREB": "REB", "XOREB": "REB", "BLK": "REB", "BS": "REB",
+                   "XDD": "REB", "XTD": "REB", "XDUNK": "REB", "X3PA": "FG3A", "FG3M": "FG3A", "AST": "AST",
+                   "XFTA": "USGP", "XFTM": "USGP", "TOV": "USGP", "STL": "USGP", "XPF": "USGP"}
+
+
+def team_load_inputs(key: str) -> list[str]:
+    """A stat model's teammate-load inputs: minutes and its closest stat."""
+    return ["TMADJ_MIN", f"TMADJ_{TEAM_LOAD_MATCH[key]}"]
+
+
 BLOWOUT_AT = 15         # a final margin this big either way counts as a blowout
 FEATURES = V1  # overwritten by the trained model's saved feature list at prediction time
 
@@ -146,6 +165,10 @@ LABELS = {
     "MISSING_MIN": "Minutes freed up by absent teammates",
     "INHERIT_FGA": "His share of absent teammates' shots", "INHERIT_AST": "His share of absent teammates' assists",
     "INHERIT_REB": "His share of absent teammates' rebounds",
+    "TMADJ_MIN": "Minutes freed up (or taken) by tonight's teammates", "TMADJ_FGA": "Shots freed up by tonight's teammates",
+    "TMADJ_PTS": "Points freed up by tonight's teammates", "TMADJ_REB": "Rebounds freed up by tonight's teammates",
+    "TMADJ_AST": "Assists freed up by tonight's teammates", "TMADJ_FG3A": "3-pt attempts freed up by tonight's teammates",
+    "TMADJ_USGP": "Possessions freed up by tonight's teammates",
     "OPP_MISSING_FGA": "Opponent shot attempts missing", "OPP_MISSING_COUNT": "Opponent rotation players out",
     "OPP_POE_L15": "Opponent: points allowed vs. players' own averages (last 15)",
     "OPP_POE_TYPE": "Opponent: points allowed vs. averages, this player type (last 15)",
@@ -664,6 +687,62 @@ def _inherited(missing: float, mine: float | None, others: float) -> float:
     return missing * mine / (mine + others)
 
 
+def team_load(p: pd.DataFrame, overrides: dict | None = None, official: set | None = None) -> pd.DataFrame:
+    """TEAM_LOAD for each player-game, keyed on GAME_ID+PLAYER_ID.
+    His usual X: his average over his previous 10 games. TM_X: the usual X of tonight's rotation teammates
+    (usual minutes ROTATION_MIN+) added up; TM_X_EWM: its recent-weighted average over his previous games
+    (halflife 5, like <key>_EWM), the load his own averages came with. Then
+        TMADJ_X = usual X * ((usual X + TM_X_EWM) / (usual X + TM_X) - 1)
+    is the change in his X if the team's X is shared in proportion to everyone's usual values.
+    A played game's teammates are the ones in its box score; an upcoming game (overrides) is filled in by
+    _expected_team_load from the players expected to play."""
+    overrides, official = overrides or {}, official or set()
+    q = p[["GAME_ID", "TEAM_ID", "PLAYER_ID", "GAME_DATE", "SEASON", "MIN", "FGA", "FTA", "TOV", "PTS", "REB", "AST",
+           "FG3A"]].copy()
+    q["USGP"] = q["FGA"] + 0.44 * q["FTA"] + q["TOV"]
+    q = q.sort_values(["PLAYER_ID", "GAME_DATE"]).reset_index(drop=True)
+    for x in TEAM_LOAD_STATS:
+        q[f"U_{x}"] = lag(q, "PLAYER_ID", x, 10)
+    rotation = q["U_MIN"] >= ROTATION_MIN
+    for x in TEAM_LOAD_STATS:
+        w = q[f"U_{x}"].fillna(0).where(rotation, 0.0)
+        q[f"TM_{x}"] = w.groupby([q["GAME_ID"], q["TEAM_ID"]]).transform("sum") - w
+    for gid, outs in overrides.items():
+        _expected_team_load(q, gid, outs, official)
+    out = q[["GAME_ID", "PLAYER_ID"]].copy()
+    for x in TEAM_LOAD_STATS:
+        usual, before = q[f"U_{x}"], lag(q, "PLAYER_ID", f"TM_{x}", ewm=5)
+        out[f"TMADJ_{x}"] = usual * ((usual + before) / (usual + q[f"TM_{x}"]).clip(lower=1e-3) - 1)
+    return out
+
+
+def _expected_team_load(q: pd.DataFrame, gid: str, outs: set, official: set):
+    """TM_* for an upcoming game, whose box score only has the players being predicted: every player on the team
+    this season who is still on it and not listed out (official report), or, with no report for the team, who
+    also played its last GUESS_OUT_AFTER games, as missing_players guesses. Unlike the rotation lists this
+    counts a star back from a long absence. Their usual numbers are their last 10 games."""
+    here = q.index[q["GAME_ID"] == gid]
+    for team in q.loc[here, "TEAM_ID"].unique():
+        rows = here[q.loc[here, "TEAM_ID"] == team]
+        when, season = q.at[rows[0], "GAME_DATE"], q.at[rows[0], "SEASON"]
+        before = q[q["GAME_DATE"] < when]
+        last = before.groupby("PLAYER_ID").tail(1)
+        on_team = last.loc[(last["TEAM_ID"] == team) & (last["SEASON"] == season), "PLAYER_ID"]
+        recent_games = (before.loc[before["TEAM_ID"] == team, ["GAME_ID", "GAME_DATE"]].drop_duplicates("GAME_ID")
+                        .nlargest(GUESS_OUT_AFTER, "GAME_DATE")["GAME_ID"])
+        lately = set(before.loc[before["GAME_ID"].isin(recent_games), "PLAYER_ID"])
+        guess = (gid, team) not in official
+        playing = {pid for pid in on_team if pid not in outs and (not guess or pid in lately)}
+        playing |= set(q.loc[rows, "PLAYER_ID"])
+        usual = (before[before["PLAYER_ID"].isin(playing)].groupby("PLAYER_ID").tail(10)
+                 .groupby("PLAYER_ID")[list(TEAM_LOAD_STATS)].mean())
+        usual = usual[usual["MIN"] >= ROTATION_MIN]
+        for r in rows:
+            mates = usual.drop(index=q.at[r, "PLAYER_ID"], errors="ignore")
+            for x in TEAM_LOAD_STATS:
+                q.at[r, f"TM_{x}"] = float(mates[x].sum())
+
+
 WO_STATS = (("PPM", "PTS"), ("FGA_PM", "FGA"), ("REB_PM", "REB"), ("AST_PM", "AST"))
 
 
@@ -818,6 +897,7 @@ def build_features(p: pd.DataFrame, t: pd.DataFrame, overrides: dict | None = No
     # ---- absences on both teams
     miss, details, inherit = missing_players(p, t, overrides, official)
     p = p.merge(miss, on=["GAME_ID", "TEAM_ID"], how="left").merge(inherit, on=["GAME_ID", "PLAYER_ID"], how="left")
+    p = p.merge(team_load(p, overrides, official), on=["GAME_ID", "PLAYER_ID"], how="left")
     p = p.merge(miss.drop(columns="_ABSENT").rename(columns={"TEAM_ID": "OPP_ID", "MISSING_FGA": "OPP_MISSING_FGA",
                                      "MISSING_COUNT": "OPP_MISSING_COUNT", "MISSING_MIN": "OPP_MISSING_MIN",
                                      "MISSING_REB": "OPP_MISSING_REB", "MISSING_AST": "_OMA"}),
@@ -942,6 +1022,8 @@ WITH_OPP_SHOTS = {"X3PA", "FG3M", "XFGA"}
 # goes without.
 WITH_INHERIT = {"XFGA", "X2PA", "PRA", "PR", "PA", "FS", "TOV", "XDREB",
                 "X3PA", "XFGM", "X2PM", "FG3M", "XFTM", "AST", "REB", "RA", "XDD"}
+# Teammate load (E18, TRAINING.md 4o): not used by any stat model until its test is done.
+WITH_TEAM_LOAD: set = set()
 
 
 def stat_feature_list(key: str) -> list[str]:
@@ -951,7 +1033,8 @@ def stat_feature_list(key: str) -> list[str]:
     return ([f"{key}_{h}" for h in HIST] + others + SHARED + ([] if key in NO_LINEUPS else LINEUPS)
             + (TRACKING_REL if key in WITH_TRACKING else []) + (SHOTS if key in WITH_SHOTS else [])
             + (HUSTLE if key in WITH_HUSTLE else []) + (RETURN if key in WITH_RETURN else [])
-            + (OPP_SHOTS if key in WITH_OPP_SHOTS else []) + (INHERIT if key in WITH_INHERIT else []))
+            + (OPP_SHOTS if key in WITH_OPP_SHOTS else []) + (INHERIT if key in WITH_INHERIT else [])
+            + (team_load_inputs(key) if key in WITH_TEAM_LOAD else []))
 
 
 def history_keys(keys) -> list[str]:
