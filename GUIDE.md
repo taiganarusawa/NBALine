@@ -501,6 +501,9 @@ Pick a day and see the lines that hit even though the model gave them little cha
   his usual role.
 - The same file lists inactive players, shown as **Inactive tonight**. It catches some late scratches
   the injury report misses.
+- Inactive players count as out for the absence inputs. So does anyone missing from a team's full listed
+  roster (10+ players, five starting), such as a player not traveling with the team: on Dec 6, 2026 that
+  caught a Phoenix absence the injury report didn't have (`TRAINING.md` 4o).
 - The models use tonight's role once it's posted, and leave it blank until then (`TRAINING.md` 4e).
 - It's an unofficial file. Without it, the models go by how often each player has started lately.
 

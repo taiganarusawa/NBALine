@@ -1022,8 +1022,11 @@ WITH_OPP_SHOTS = {"X3PA", "FG3M", "XFGA"}
 # goes without.
 WITH_INHERIT = {"XFGA", "X2PA", "PRA", "PR", "PA", "FS", "TOV", "XDREB",
                 "X3PA", "XFGM", "X2PM", "FG3M", "XFTM", "AST", "REB", "RA", "XDD"}
-# Teammate load (E18, TRAINING.md 4o): not used by any stat model until its test is done.
-WITH_TEAM_LOAD: set = set()
+# Teammate load (E18, TRAINING.md 4o) helped these 17 on 2023-24 and 2024-25, and none got worse on 2025-26 and
+# 2026-27 so far. All but threes made were better in both periods, shot volume and the scoring combos most. Free
+# throws and offensive rebounds were better only on 2025-26 and 2026-27, so by the same rule they go without.
+WITH_TEAM_LOAD = {"XFGA", "X3PA", "X2PA", "PA", "PRA", "FS", "PR", "RA", "XDREB",
+                  "XFGM", "X2PM", "AST", "TOV", "XPF", "REB", "STL", "FG3M"}
 
 
 def stat_feature_list(key: str) -> list[str]:

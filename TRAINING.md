@@ -879,6 +879,10 @@ Rebs+Asts and Personal Fouls.
 and on 2025-26 and 2026-27 -0.0087 [-0.0133, -0.0040] (FINAL_TL against FINAL). Unlike E17, better in both.
 This season's average projection runs 0.3 points high with it (0.1 before); the chance adjustment absorbs that.
 
+**Decision:** Points and the 17 stats better on 2023-25 use it (`features.WITH_TEAM_LOAD`, `recipes.points_recipe`;
+old models in `models/before_team_load`): the 16 better in both periods plus 3-PT Made, the same rule as 4n. Free
+Throws Attempted and Made and Offensive Rebounds were better only on 2025-27, so they go without for now.
+
 ## 4p. What else the December 2026 research tried
 
 All tested walk-forward by season and on the graded PrizePicks lines; nothing below was adopted.

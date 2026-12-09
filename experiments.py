@@ -153,11 +153,13 @@ reg(replace(points_recipe(), name="FINAL_I", features=points_recipe().features +
 
 # ---- E18: teammate load: how much of the team's minutes and points tonight's rotation teammates usually take,
 # against the games his averages came from; it also sees a star coming back (TEAM_LOAD, TRAINING.md 4o).
-# Compared against E14_return; FINAL_TL is the final model with it.
+# Compared against E14_return; FINAL_TL was the final model with it.
 reg(Config("E18_team_load", BEST_FEATS + F.LINEUPS + F.RETURN + F.team_load_inputs("PTS"), **B1, params=TUNED,
            note="+ teammate load (minutes, points)"))
-reg(replace(points_recipe(), name="FINAL_TL", features=points_recipe().features + F.team_load_inputs("PTS"),
-            note="FINAL + teammate load (minutes, points)"))
+# (it won: FINAL above now includes it; FINAL_NOTL is the final model as it was before)
+reg(replace(points_recipe(), name="FINAL_NOTL",
+            features=[f for f in points_recipe().features if f not in F.TEAM_LOAD],
+            note="FINAL without teammate load"))
 
 
 def run(cfg: Config, folds, df) -> pd.DataFrame:
