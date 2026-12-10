@@ -130,6 +130,9 @@ through) rather than lowering the memory floor.
    Report which groups; propose removal only where clearly better without it AND its original gain was small.
 6k. **[done 2026-12-09: calibrated; FTA exception not a spread issue] Calibration on Goblin and Demon lines**: whether the model's probabilities hold up on the lines the Best lines
    Goblin and Demon lineups use, not just standard lines (the shrink was fit on standard lines).
+6l. **[done 2026-12-09; waiting on later nights] Where the edge lives and the pre-registered tests (H1, H2, H3).** When there are 500+ shown
+   picks from nights after Dec 8, run `PYTHONPATH=. python -c "from research import edge_map; edge_map.preregistered('2026-12-09')"` once and record
+   it in FINDINGS.md. Don't change the hypotheses.
 7. **[ ] (on or after 2026-12-16) Teammate-load re-test.** As the memory note `teammate-load-retest.md`
    describes: count the graded lines from Dec 10 on first. Under about 1,500 graded lines or 4 nights, say
    it's too early rather than forcing a test. Report only; if it's clearly worse, write the rollback steps in

@@ -123,6 +123,42 @@ don't visibly sharpen the model here.)
 coin by a thin and statistically real margin, concentrated in non-scoring stats; lines set early and rarely changed; and no visible
 benefit from later information in the model's own chances.
 
+## Analysis: where the edge lives on real lines (stat x role x minutes x confidence; `research/edge_map.py`, `experiments/research/edge_map.csv`)
+
+Diagnostic only, on the same 25 forward-scored nights (22,614 lines; 4,062 would have been shown). 104 group tests, corrected with
+Benjamini-Hochberg at a 10% false discovery rate: **none survive.** Treat everything below as a pattern to test on later nights, not a result.
+"Gain" is Brier of the forward-adjusted chance against always saying the base rate (positive = the adjusted chance is better); "shown" = picks
+at 54.2%+ for a side.
+
+- **By stat: the edge is in low-count stats, none in Points.** AUC of the raw chance: Blocked Shots 0.649, Dunks 0.642, Personal Fouls
+  0.598, Offensive Rebounds 0.581, 3-PT Attempted 0.573, down to Points 0.512, Pts+Asts 0.514, FG Made 0.510, 3-PT Made 0.491 (no skill).
+  Gains with ranges that exclude zero: Dunks +0.0071, Blocked Shots +0.0055, Personal Fouls +0.0042, Offensive Rebounds +0.0036,
+  Free Throws Made +0.0021, Two Pointers Attempted +0.0016. Shown picks right: Blocked Shots 78% (23), Dunks 71% (51), Offensive Rebounds 70% (53),
+  Personal Fouls 65% (75), Defensive Rebounds 62% (173); Points 51% (338), Pts+Asts 54%, Assists 49% (111). Why Defensive Rebounds beats Assists and
+  Rebounds is not answered: Rebounds shown 57% (161), Assists 49%.
+- **By role:** established starters carry it (14,645 lines, gain +0.0012 [+0.0005, +0.0026]; shown right 56.5% of 2,440). Bench regulars have none (gain
+  -0.0004; shown 53.9%). Players just back from an absence (+0.0014, shown 54.0% of 502) and starting in place of a usual reserve (+0.0012, 52.7% of 224)
+  are no better than established starters. No special pocket of "role" situations where the model is much better.
+- **By usual minutes (before the game):** 30-35 minutes +0.0016 [+0.0012, +0.0036] (shown 58.0% of 1,418; the smallest p-value of the 104, 0.002);
+  25-30 56.8% of 1,077; 35+ 53.2%; 20-25 52.7%; 15-20 50.2%. The edge sits in the middle: 25 to 35-minute players, not stars and not reserves.
+- **By confidence:** monotone. Gain +0.0006 / +0.0009 / +0.0019 / +0.0029 for 50-52 / 52-54 / 54-56 / 56%+; shown 54-56%: right 55.3% (2,714), 56%+: 56.5% (1,348).
+- **More against Less:** similar (shown More 56.4% of 759, Less 55.6% of 3,303).
+- **Scoring against non-scoring:** non-scoring picks by role/minutes: established starters 57.4% of 1,599 (+0.0016 [+0.0010, +0.0028]), 25-30 minutes
+  58.2% of 653, 30-35 minutes 58.7% of 961. Scoring picks are 50% to 55% everywhere, 54.0% overall. So **the edge is in non-scoring stats for established
+  starters playing 25-35 minutes**, and the scoring-stats average hides nothing: scoring has almost none anywhere.
+- **Which probability updates help** (1,262 lines checked both 3h+ and under 1h before tip): the late chance moved up 3+ points on 170 lines
+  (early 41.7% -> late 47.7%, went over 47.6%: the update was right) and down 3+ on 102 (50.3% -> 42.6%, went over 54.9%: it was wrong); little
+  movement on 990. Slope of the result on the update +0.21, range [-1.76, +2.12]: too few nights (10) to say whether updates carry information.
+  I can't tell which kind of news (lineup confirmed, teammate out, role) drove each update from the log.
+
+**Pre-registered, written 2026-12-09 before any later night was scored.** Hypotheses from this map, to be tested once on lines from nights after Dec 8
+and not adjusted afterwards (`edge_map.preregistered("2026-12-09")`; judged only with enough shown picks):
+- **H1:** non-scoring stats, usual minutes 25-35: shown picks right more than 54.2% (needs 500 shown picks). On the discovery nights: 58.5% of 1,614, which
+  is biased upward because the group was chosen for looking good.
+- **H2:** Dunks, Blocked Shots, Personal Fouls, Offensive Rebounds, Defensive Rebounds: more than 54.2% (needs 150). Discovery: 66.1% of 375, biased upward.
+- **H3:** scoring stats (Points and the combos with points): no edge (at or below 54.2%). Discovery: 54.0% of 1,556.
+New lines are only logged when the app is used, so the nights from Dec 9 on will fill in as you check lines.
+
 ## Analysis: what not knowing who plays costs (teammate load, 6,944 real lines, Nov 29-Dec 8)
 
 The same trained model scored each graded line twice: with the teammate-load inputs as the app builds them before tip-off,

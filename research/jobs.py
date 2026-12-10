@@ -168,3 +168,9 @@ def real_lines():
     """Forward calibration, line movement and time before tip-off on the app's graded lines (research/real_lines.py)."""
     from research import real_lines as rl
     rl.run()
+
+
+def edge_map():
+    """Where the model's edge on real lines lives: by stat, role, usual minutes and confidence (research/edge_map.py)."""
+    from research import edge_map as em
+    em.run()
