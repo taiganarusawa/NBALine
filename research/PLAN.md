@@ -106,9 +106,12 @@ through) rather than lowering the memory floor.
    same stat over the previous 365 days, all before tonight's date. Same columns for every stat (the 'ALL' ones).
    Hand-check one date by hand, screen, then the full test, then Points (`points=True`) on 2022-25 and 2025-27;
    this one matters most on the 2025-27 check seasons, so report those numbers beside the tuning ones.
-6d. **[screen passed, similar to plain standings; running `race_full`] Standings, richer** (`candidates.standings_race`). If 6c finishes: conference rank and games behind the 6th seed and the 10th
+6d. **[done 2026-12-09: no better than plain standings] Standings, richer** (`candidates.standings_race`). If 6c finishes: conference rank and games behind the 6th seed and the 10th
    (play-in) from a fixed team-to-conference map, games left, and a clinched/eliminated flag, compared against the
    current recipe (and noted next to the plain standings numbers).
+6e. **[running: screen `opl_screen`] Opponent load** (`candidates.opponent_load`): the teammate-load method on the opponent's rotation (usual
+   minutes, points, rebounds, assists, blocks, steals on the floor tonight against its recent average). Hand-check, screen
+   (`inputs`, builder `opponent_load`), full test, then Points (`points=True`).
 7. **[ ] (on or after 2026-12-16) Teammate-load re-test.** As the memory note `teammate-load-retest.md`
    describes: count the graded lines from Dec 10 on first. Under about 1,500 graded lines or 4 nights, say
    it's too early rather than forcing a test. Report only; if it's clearly worse, write the rollback steps in

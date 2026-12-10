@@ -219,3 +219,34 @@ def standings_race(df: pd.DataFrame, keys: list[str] | None = None) -> pd.DataFr
                         "R_race_ALL_LEFT": mine["LEFT"].to_numpy(), "R_race_ALL_OPP_RANKC": theirs["RANKC"].to_numpy(),
                         "R_race_ALL_OPP_GB6": theirs["GB6"].to_numpy()}, index=df.index)
     return out.astype("float32")
+
+
+OPP_LOAD_STATS = ("MIN", "PTS", "REB", "AST", "BLK", "STL")   # the opponent's rotation, in what each usually does
+ROTATION_MIN = 15                                               # minutes a game that make a player part of a rotation
+
+
+def opponent_load(df: pd.DataFrame, keys: list[str] | None = None) -> pd.DataFrame:
+    """Teammate load (features.py), turned on the opponent: how much of what its rotation usually does is on the
+    floor tonight. For each stat, the usual (last-10-game) total over the opponent's rotation players who play tonight,
+    minus the recent-weighted average (halflife 5) of that total over its previous games. Negative: the opponent is
+    missing rebounders, shot-blockers, scorers. Same columns for every stat (the 'ALL' columns)."""
+    from nbaline.paths import DATA
+    cols = {x: ("MIN_L10" if x == "MIN" else f"{x}_L10") for x in OPP_LOAD_STATS}
+    base = df[list(dict.fromkeys(["GAME_ID", "TEAM_ID", "GAME_DATE", "MIN_L10", *cols.values()]))].copy()
+    base["GAME_ID"] = base["GAME_ID"].astype(str).str.zfill(10)
+    rotation = base[base["MIN_L10"] >= ROTATION_MIN]
+    total = rotation.groupby(["GAME_ID", "TEAM_ID"])[list(dict.fromkeys(cols.values()))].sum()
+    games = base.groupby(["GAME_ID", "TEAM_ID"])["GAME_DATE"].first()
+    total = total.reindex(games.index).fillna(0.0).join(games).sort_values(["TEAM_ID", "GAME_DATE"])
+    usual = total.groupby("TEAM_ID")[list(dict.fromkeys(cols.values()))].transform(
+        lambda s: s.shift(1).ewm(halflife=5, min_periods=3).mean())      # the total over its PREVIOUS games
+    gap = (total[list(dict.fromkeys(cols.values()))] - usual).rename(columns={v: k for k, v in cols.items()})
+    t = pd.read_csv(DATA / "team_logs.csv", usecols=["GAME_ID", "TEAM_ID"], dtype={"GAME_ID": str})
+    t["GAME_ID"] = t["GAME_ID"].str.zfill(10)
+    pair = t.merge(t, on="GAME_ID", suffixes=("", "_OPP"))
+    opp_of = pair[pair["TEAM_ID"] != pair["TEAM_ID_OPP"]].set_index(["GAME_ID", "TEAM_ID"])["TEAM_ID_OPP"].to_dict()
+    me = pd.MultiIndex.from_frame(base[["GAME_ID", "TEAM_ID"]])
+    opp = pd.MultiIndex.from_arrays([base["GAME_ID"], me.map(opp_of.get)])
+    looked = gap[list(OPP_LOAD_STATS)].reindex(opp)
+    out = pd.DataFrame({f"R_opl_ALL_{x}": looked[x].to_numpy() for x in OPP_LOAD_STATS}, index=df.index)
+    return out.astype("float32")
