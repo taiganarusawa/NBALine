@@ -27,3 +27,6 @@ Thumbs.db
 desktop.ini
 .DS_Store
 *.log
+
+# research jobs: the running job's state
+research/state.json

@@ -1,0 +1,88 @@
+"""The research jobs (research/PLAN.md has the queue). Each is started in the background with
+    python -m research.harness launch NAME research.jobs:FUNCTION '{"arg": value}'
+and writes its results to experiments/research/NAME.csv."""
+import time
+from dataclasses import replace
+
+from nbaline import features as F
+from nbaline.modeling import Config
+from research.harness import POINTS_TUNE, SCREEN, SCREEN_KEYS, TUNE, ab_points, ab_stats
+
+
+def smoke(seconds: int = 60):
+    """Checks that a background job keeps running after the session that started it ends."""
+    for i in range(seconds // 10):
+        print(f"still running ({(i + 1) * 10}s)", flush=True)
+        time.sleep(10)
+
+
+def with_inputs(cols: list[str]):
+    """A change that adds these inputs to a recipe (the ones it doesn't have already)."""
+    return lambda cfg, key=None: replace(cfg, features=cfg.features + [c for c in cols if c not in cfg.features])
+
+
+# ---- 1. A neural-net blend for the stat models. Points has used 70% XGBoost + 30% neural net since the start
+# (a real gain, TRAINING.md 3); the other 25 stats are XGBoost alone. Double/triple doubles predict a chance,
+# which the blend's neural net (a regression) doesn't, so they're left out.
+def nn_blend(name: str = "nn_blend_screen", weight: float = 0.3, keys: list | None = None,
+             folds: list | None = None):
+    def change(cfg: Config, key: str):
+        return None if key in F.YES_NO_STATS else replace(cfg, model="ens", ens_w=weight)
+    ab_stats(name, change, keys=keys or SCREEN_KEYS, folds=folds or SCREEN)
+
+
+# ---- 2. Tree settings per stat. Every stat model uses the settings tuned for Points (recipes.TUNED).
+PARAM_VARIANTS = {
+    "deeper": lambda p: {"max_depth": p.get("max_depth", 6) + 2},
+    "shallower": lambda p: {"max_depth": max(2, p.get("max_depth", 6) - 2)},
+    "more_min_child": lambda p: {"min_child_weight": p.get("min_child_weight", 20) * 2.5},
+    "fewer_columns": lambda p: {"colsample_bytree": 0.5},
+    "slower": lambda p: {"learning_rate": p.get("learning_rate", 0.05) / 2},
+}
+
+
+def xgb_params(variants: list | None = None, keys: list | None = None, folds: list | None = None,
+               prefix: str = "params_screen"):
+    for v in variants or list(PARAM_VARIANTS):
+        def change(cfg: Config, key: str, v=v):
+            return replace(cfg, params={**cfg.params, **PARAM_VARIANTS[v](cfg.params)})
+        print(f"> {v}", flush=True)
+        ab_stats(f"{prefix}_{v}", change, keys=keys or SCREEN_KEYS, folds=folds or SCREEN)
+
+
+# ---- 3 onward: candidate inputs (research/candidates.py builds their columns from past games only).
+def inputs(name: str, builder: str, cols: list[str] | None = None, keys: list | None = None,
+           folds: list | None = None, points: bool = False):
+    """A/B of extra inputs built by research.candidates.<builder>(df) -> DataFrame of new columns. `cols` limits
+    which of them each recipe gets (default: all). points=True tests the points model instead."""
+    from research import candidates
+    made = []   # the new columns' names, known once they're built (before any recipe is changed)
+
+    def columns(df):
+        new = getattr(candidates, builder)(df)
+        made.extend(new.columns)
+        return new
+
+    if points:
+        ab_points(name, lambda cfg: with_inputs(cols or made)(cfg), folds=folds or POINTS_TUNE, columns=columns)
+    else:
+        ab_stats(name, lambda cfg, key: with_inputs(cols or made)(cfg), keys=keys, folds=folds or TUNE,
+                 columns=columns)
+
+
+# ---- Settings-level changes for the full test: the same change on every stat over the tuning or check seasons.
+def recipe_change(name: str, change: str, keys: list | None = None, folds: list | None = None, **kw):
+    """change: 'nn_blend' (kw: weight), 'min_season' (kw: season), 'recency' (kw: halflife), or
+    'params' (kw: variant, a PARAM_VARIANTS name)."""
+    makers = {
+        "nn_blend": lambda cfg, key: None if key in F.YES_NO_STATS else replace(cfg, model="ens", ens_w=kw.get("weight", 0.3)),
+        "min_season": lambda cfg, key: replace(cfg, min_season=kw["season"]),
+        "recency": lambda cfg, key: replace(cfg, recency_halflife=kw["halflife"]),
+        "params": lambda cfg, key: replace(cfg, params={**cfg.params, **PARAM_VARIANTS[kw["variant"]](cfg.params)}),
+    }
+    ab_stats(name, makers[change], keys=keys, folds=folds or TUNE)
+
+
+def harness_check():
+    """The same recipe on both sides must come out even: checks the A/B plumbing on one stat and season."""
+    ab_stats("harness_check", lambda cfg, key: cfg, keys=["TOV"], folds=[2024])
