@@ -124,3 +124,9 @@ def retest_team_load(cut: str = "2026-12-10", min_lines: int = 1500, min_nights:
     """Teammate load on real graded lines at tip-off (research/retest_team_load.py)."""
     from research import retest_team_load as rt
     rt.retest_team_load(cut=cut, min_lines=min_lines, min_nights=min_nights)
+
+
+def tm_mismatch(cut: str = "2026-11-29"):
+    """What estimating teammate load before tip-off costs, with the dry run's models (research/retest_team_load.py)."""
+    from research import retest_team_load as rt
+    rt.tm_mismatch(cut=cut)

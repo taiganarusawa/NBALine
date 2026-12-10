@@ -130,3 +130,66 @@ def report(d: pd.DataFrame, cut: str):
     print("\nby stat (Brier difference; negative = it helps):")
     print(pd.DataFrame({"stat": d["stat"].to_numpy(), "diff": diff}).groupby("stat")["diff"].agg(["size", "mean"])
           .sort_values("mean").round(4).to_string(), flush=True)
+
+
+def tm_mismatch(cut: str = "2026-11-29"):
+    """How much the app's pre-game estimate of the teammate-load inputs costs. The same trained model (the dry run's, trained
+    before `cut`) scores each graded line twice: with the inputs as the app builds them before tip-off, and with those
+    inputs replaced by the real ones from the box score. Same model, same lines, only the teammate-load columns differ,
+    so this is far less noisy than comparing models."""
+    warnings.filterwarnings("ignore")
+    folder = WORK / f"cut_{cut}"
+    keys = ["PTS"] + sorted(F.WITH_TEAM_LOAD)
+    models = {k: pickle.loads((folder / f"new_{k}.pkl").read_bytes()) for k in keys}
+    lines = graded_lines(cut)
+    df = F.load_features()
+    actual = df.loc[df["GAME_DATE"] >= pd.Timestamp(cut), ["PLAYER_ID", "GAME_DATE", *F.TEAM_LOAD]].set_index(
+        ["PLAYER_ID", "GAME_DATE"])
+    del df
+    out, tips, truths = [], [], []
+    for day, g in lines.groupby("game_date"):
+        reqs = [dict(player=r.player, stat=r.stat, line=float(r.line), key=r.key) for r in g.itertuples()]
+        built = P.predict_requests(reqs, pd.Timestamp(day), True, True, [])
+        if built is None:
+            continue
+        X, resolved = built[0], built[1]
+        got = {(int(r["pid"]), r["key"], float(r["line"])): i for i, r in enumerate(resolved)}
+        for key in keys:
+            sub = g[g["key"] == key]
+            idx = [got.get((int(r.player_id), key, float(r.line))) for r in sub.itertuples()]
+            sub, idx = sub[[i is not None for i in idx]], [i for i in idx if i is not None]
+            if not idx:
+                continue
+            xs = X.iloc[idx].copy()
+            real = actual.reindex(pd.MultiIndex.from_arrays([sub["player_id"].astype(int), pd.Timestamp(day).repeat(len(sub))]))
+            ok = real.notna().all(axis=1).to_numpy()
+            if not ok.any():
+                continue
+            sub, xs, real = sub[ok], xs[ok], real[ok]
+            truth = xs.copy()
+            truth[F.TEAM_LOAD] = real.to_numpy()
+            ls = sub["line"].astype(float).tolist()
+            _, p_tip = models[key].prob_over(xs, ls)
+            _, p_real = models[key].prob_over(truth, ls)
+            out.append(sub.assign(p_tip=p_tip, p_real=p_real))
+            tips.append(xs[F.TEAM_LOAD].reset_index(drop=True))
+            truths.append(real.reset_index(drop=True))
+        print(f"{day}: done", flush=True)
+    d = pd.concat(out)
+    d.to_csv(OUT / f"tm_mismatch_{cut}.csv", index=False)
+    y = (d["result"] == "over").astype(float).to_numpy()
+    pt, pr = d["p_tip"].to_numpy(), d["p_real"].to_numpy()
+    diff = (pt - y) ** 2 - (pr - y) ** 2
+    night = (d["game_date"] + "|" + d["player_id"].astype(str)).to_numpy()
+    per = pd.Series(diff).groupby(night).mean()
+    boot = [per.sample(len(per), replace=True, random_state=s).mean() for s in range(2000)]
+    print(f"\n{len(d):,} lines over {d['game_date'].nunique()} nights")
+    print(f"chance of More: typical gap between pre-game and real inputs {np.abs(pt - pr).mean():.4f} "
+          f"(95th percentile {np.percentile(np.abs(pt - pr), 95):.3f})")
+    print(f"Brier with pre-game inputs {((pt - y) ** 2).mean():.4f}, with the real ones {((pr - y) ** 2).mean():.4f}: "
+          f"difference {diff.mean():+.5f}, 95% range [{np.percentile(boot, 2.5):+.5f}, {np.percentile(boot, 97.5):+.5f}] "
+          f"(positive = estimating the inputs costs accuracy)")
+    ta, tb = pd.concat(tips), pd.concat(truths)
+    print("how close each pre-game input is to the real one (correlation, share within 10% of the spread):")
+    for c in F.TEAM_LOAD:
+        print(f"  {c:12} corr {np.corrcoef(ta[c], tb[c])[0, 1]:.3f}")
