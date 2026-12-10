@@ -44,9 +44,26 @@ def _per_player(s: pd.Series) -> pd.Series:
     return s.reset_index(level=0, drop=True)
 
 
+def experience(df: pd.DataFrame, keys: list[str] | None = None) -> pd.DataFrame:
+    """How long he has been in the league, from our own box scores (2017-18 on): the games and seasons he has
+    played before tonight, and a flag for players already in the league in 2017-18, whose real experience is
+    unknown (their counts are left empty). Young players improve during a season, which averages lag behind.
+    Same columns for every stat (the 'ALL' columns)."""
+    d = df[["PLAYER_ID", "GAME_DATE", "SEASON"]].sort_values(["PLAYER_ID", "GAME_DATE"], kind="stable")
+    first = d.groupby("PLAYER_ID")["SEASON"].transform("min")
+    veteran = first == d["SEASON"].min()   # in our data from its first season: his career began earlier
+    games = d.groupby("PLAYER_ID").cumcount().astype(float)   # games before this one (the row itself isn't counted)
+    # seasons before this one: a new season number each time the player's SEASON changes
+    new_season = d["SEASON"].ne(d.groupby("PLAYER_ID")["SEASON"].shift(1)) & d["PLAYER_ID"].eq(d["PLAYER_ID"].shift(1))
+    seasons = new_season.astype(float).groupby(d["PLAYER_ID"]).cumsum()
+    out = pd.DataFrame({"R_exp_ALL_GAMES": games.where(~veteran), "R_exp_ALL_SEASONS": seasons.where(~veteran),
+                        "R_exp_ALL_VET": veteran.astype(float)}, index=d.index)
+    return out.reindex(df.index).astype("float32")
+
+
 def for_stat(columns: list[str], key: str) -> list[str]:
-    """The built columns a stat's recipe takes: its own and minutes'."""
-    return [c for c in columns if c.split("_")[2] in (key, "MIN")]
+    """The built columns a stat's recipe takes: its own, minutes' and the ones for every stat."""
+    return [c for c in columns if c.split("_")[2] in (key, "MIN", "ALL")]
 
 
 if __name__ == "__main__":

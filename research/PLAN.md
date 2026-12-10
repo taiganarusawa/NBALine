@@ -83,11 +83,11 @@ through) rather than lowering the memory floor.
    `change="recency", halflife=4`, both on `folds=[2024]` and `keys` = the 8 screen stats (names
    `window_min2020_screen`, `window_recency4_screen`). Recency weighting made Points worse (TRAINING.md 3).
    It's untested on the other stats.
-4. **[screen passed narrowly; running full test `form_full`] Recent form, other ways.** `candidates.form`: a faster recent-weighted average (halflife 2), the median
+4. **[done 2026-12-09: no meaningful effect] Recent form, other ways.** `candidates.form`: a faster recent-weighted average (halflife 2), the median
    of his last 10 and the trend over his last 10, for minutes and for each stat (the models already have his last 3,
    5, 10, 20, 40 and two weighted averages). Hand-checked against one player. Screen: job `inputs` with
    `name=form_screen, builder=form, keys=SCREEN_KEYS, folds=[2024]`.
-5. **[ ] Experience.** `candidates.experience(df)`: his seasons and games in our data before tonight (2017-18
+5. **[running] Experience.** `candidates.experience(df)`: his seasons and games in our data before tonight (2017-18
    on, so veterans are capped), a first-season flag, and his age if a birth date is already in `data/`
    (look first; don't download per-player pages). Young players improve during a season, which recent averages
    lag. Screen with `inputs`.
