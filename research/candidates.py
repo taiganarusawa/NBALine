@@ -124,3 +124,34 @@ def stakes(df: pd.DataFrame, keys: list[str] | None = None) -> pd.DataFrame:
                         "R_stk_ALL_RANK": mine["RANK"].to_numpy(), "R_stk_ALL_OPP_WINPCT": theirs["WINPCT"].to_numpy(),
                         "R_stk_ALL_OPP_RANK": theirs["RANK"].to_numpy()}, index=df.index)
     return out.astype("float32")
+
+
+ENV_STATS = ("PTS", "FGA", "FG3A", "FTA", "TOV", "POSS")   # POSS: estimated possessions, FGA + 0.44 FTA - OREB + TOV
+
+
+def environment(df: pd.DataFrame, keys: list[str] | None = None) -> pd.DataFrame:
+    """Where the league's scoring level is right now: the average team's points, shots, threes, free throws,
+    turnovers and possessions per game over the previous 14 and 45 days, and the 45-day level against the previous
+    365 days. The models learn from 2017-18 on and nothing tells them the league has moved since (this season's
+    Points projections run 0.3 high). Same columns for every stat (the 'ALL' columns); counts only games on
+    earlier dates. Built from data/team_logs.csv."""
+    from nbaline.paths import DATA
+    t = pd.read_csv(DATA / "team_logs.csv", usecols=["GAME_DATE", "PTS", "FGA", "FG3A", "FTA", "TOV", "OREB"])
+    t["GAME_DATE"] = pd.to_datetime(t["GAME_DATE"]).astype("datetime64[ns]")
+    t["POSS"] = t["FGA"] + 0.44 * t["FTA"] - t["OREB"] + t["TOV"]
+    daily = t.groupby("GAME_DATE")[list(ENV_STATS)].sum()
+    daily["N"] = t.groupby("GAME_DATE").size()
+    last = pd.to_datetime(df["GAME_DATE"]).max()
+    daily = daily.reindex(pd.date_range(daily.index.min(), max(last, daily.index.max()))).fillna(0.0)
+    means = {}
+    for days in (14, 45, 365):
+        before = daily.rolling(days, min_periods=1).sum().shift(1)   # the previous `days` days, not today
+        means[days] = before[list(ENV_STATS)].div(before["N"].where(before["N"] > 0), axis=0)
+    env = {}
+    for x in ENV_STATS:
+        env[f"R_env_ALL_{x}14"] = means[14][x]
+        env[f"R_env_ALL_{x}45"] = means[45][x]
+        env[f"R_env_ALL_{x}REL"] = means[45][x] / means[365][x] - 1
+    env = pd.DataFrame(env)
+    out = env.reindex(pd.to_datetime(df["GAME_DATE"]).astype("datetime64[ns]"))
+    return out.set_axis(df.index).astype("float32")

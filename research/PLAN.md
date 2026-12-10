@@ -99,7 +99,7 @@ through) rather than lowering the memory floor.
    Starters rest when a seed is locked or a season is lost, young players play more then, and nothing in the
    models knows the standings. Hand-check one team's record on a date, then screen (`inputs`, builder `stakes`),
    then the full test, and Points (`points=True`) if the stats pass.
-6c. **[next] League environment.** The stat models are trained on 2017-2025 and the 2026-27 Points projections
+6c. **[running: screen `env_screen`] League environment.** The stat models are trained on 2017-2025 and the 2026-27 Points projections
    run 0.3 points high (0.1 before teammate load): the league's scoring drifts, and nothing tells the model where it
    is now. `candidates.environment`: from `data/team_logs.csv`, the league's average per team-game over the
    previous 14 and 45 days (PTS, FGA, FG3A, FTA, TOV, REB, AST, estimated possessions), and each relative to the
