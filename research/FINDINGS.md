@@ -186,7 +186,7 @@ the report, a logistic regression on whether he missed the team's last game, min
 - **Read with care.** Five versions were scored on the same ten nights, so only the direction is solid; the extra gain of weighting on top of shrinking (-0.00028) just clears zero. Weighted x 0.75
   scores below the "real roster" oracle (0.2526 against 0.2530), which suggests part of the shrink is not about noisy inputs at all: the models probably lean on teammate load more than real lines reward
   (PrizePicks lines already price in who plays). So treat shrinkage as an estimate of "how much of the teammate-load signal is still unpriced", not just a noise fix.
-- **Revised Proposal 4:** the simplest change that works is the one line (multiply the seven `TMADJ_*` inputs by 0.75 at prediction time). Weighting by presence adds about 60 lines to `features.py` plus a
+- **Revised Proposal 4 (the shrink part is now live):** the simplest change that works is the one line (multiply the seven `TMADJ_*` inputs by 0.75 at prediction time). Weighting by presence adds about 60 lines to `features.py` plus a
   small saved table of rates, and on these nights adds only a little on top of the shrinkage; I'd do the shrinkage first, check H5 on fresh nights, and consider the weighting after.
 - **H5 extended (registered 2026-12-10, rates fixed as fit before Nov 29):** on lines from nights after Dec 9, teammate load weighted x 0.75 beats as-now (primary) and beats shrink 0.75 alone (secondary).
   Rerun `research.jobs:expected_presence` with `{"cut": "2026-12-10"}` once there are 1,500+ lines and 4 nights.
@@ -208,8 +208,8 @@ multiplied by a scale (1.0 = as the app builds them). Same models, same lines, o
 Trusting the estimate less is what you'd expect for inputs that are noisy at prediction time but exact in training. A scale of 0.75 recovers about the whole of the teammate-load gain the
 A/B found (-0.0007) with a range that excludes zero and both halves agreeing; 0.5 does better still, but the scale was picked from six values on these same 10 nights, so only the direction is
 solid. **H5 (pre-registered 2026-12-10):** on lines from nights after Dec 9, the models with the teammate-load inputs at 0.75 score better than at 1.0.
-**Proposal 4 (small, not applied):** in `predictor.py`, multiply the seven `TMADJ_*` inputs by 0.75 when predicting tonight's lines (not in training). No retrain, one line, easy to undo; do it after H5 is checked
-on fresh nights.
+**Proposal 4: APPLIED 2026-12-10 at Taiga's request** (`predictor.TEAM_LOAD_SHRINK = 0.75`, multiplies the seven `TMADJ_*` inputs when predicting, never in training; no retrain; set it to 1.0 to turn it off). H5 is now the
+confirmation on fresh nights, run with the research scripts, which set the constant to 1.0 and apply their own scales.
 
 **Who sits without being on the report (`research/unreported_absences.py`).** 148 days, 2,187 team-nights; the report used is the last one saved at least 30 minutes before tip-off, and
 team-nights that hadn't submitted their list are left out. 19,194 rotation player-games (usual minutes 15+) not flagged Out or Doubtful:

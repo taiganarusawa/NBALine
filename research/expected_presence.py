@@ -132,6 +132,7 @@ def build(reqs: list, day: str, rates: dict | None):
 
 def run(cut: str = "2026-11-29"):
     warnings.filterwarnings("ignore")
+    P.TEAM_LOAD_SHRINK = 1.0   # measure the inputs as built, before the live shrink the app now applies (nbaline/predictor.py)
     rates = fit_rates(cut)
     folder = WORK / f"cut_{cut}"
     keys = ["PTS"] + sorted(F.WITH_TEAM_LOAD)

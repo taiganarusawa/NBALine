@@ -104,7 +104,8 @@ Every input for a game is built only from games played before it.
 - Who's out on both teams, from the official injury report and NBA.com's posted lineups, and for 17 stats
   his likely share of the shots, assists and rebounds they leave (the top shooter left takes the most).
 - Teammate load: how many of the minutes, shots and points tonight's teammates usually take, compared with
-  the games his averages came from. It also sees a star coming back. Points and 17 other stats use it.
+  the games his averages came from. It also sees a star coming back. Points and 17 other stats use it. Before tip-off
+  the roster is an estimate, so those inputs are scaled to 75% when predicting (`TEAM_LOAD_SHRINK`).
 - Tonight's starting lineup, once it's posted.
 - NBA.com player tracking (rebound chances, touches, drives) for the 6 stats where it tested better,
   measured against the league each night because NBA.com has changed how it counts them.

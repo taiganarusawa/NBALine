@@ -143,6 +143,11 @@ def _injury_info(game, team: str, opp: str, roster: pd.DataFrame, names: pd.Data
 
 _RESOLVED = ("opp", "home", "game", "self_status", "inj")   # what _resolve adds to a request
 FULL_ROSTER = 10   # players a team's posted lineup must list before anyone missing from it counts as out
+# Tonight's teammate-load inputs are multiplied by this when predicting, never in training. In training they come from the box
+# score (who really played); before tip-off they're an estimate (a player unflagged on the report sits about 5% of the time, a
+# Questionable one 44%), and real lines already price in much of who plays. On 7,013 graded lines (Nov 29-Dec 8, 2026) the models
+# scored 0.0004 better in Brier with the inputs at 0.75 than at 1.0 (TRAINING.md 4o). 1.0 turns it off.
+TEAM_LOAD_SHRINK = 0.75
 
 
 def _resolve(r, names, team_ids, p, cur, game_date, use_schedule=True, use_injuries=True):
@@ -256,6 +261,7 @@ def predict_requests(reqs: list[dict], game_date: pd.Timestamp, use_schedule: bo
     # doesn't warn that the table is "highly fragmented" when the next step adds the index columns
     rows = df[df["GAME_ID"].str.startswith("PRED")].copy().set_index(["GAME_ID", "PLAYER_ID"])
     X = rows.loc[[(r["gid"], r["pid"]) for r in resolved]].reset_index()
+    X[F.TEAM_LOAD] = X[F.TEAM_LOAD] * TEAM_LOAD_SHRINK
     return X, resolved, details, names, p
 
 

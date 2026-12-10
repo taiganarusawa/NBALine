@@ -883,6 +883,14 @@ This season's average projection runs 0.3 points high with it (0.1 before); the 
 old models in `models/before_team_load`): the 16 better in both periods plus 3-PT Made, the same rule as 4n. Free
 Throws Attempted and Made and Offensive Rebounds were better only on 2025-27, so they go without for now.
 
+**Prediction-time shrink (live since 2026-12-10).** In training, teammate load comes from the box score (who really played); before tip-off it's an estimate, and real
+lines already price in much of who plays. Scoring the models on 7,013 graded standard lines (Nov 29-Dec 8, inputs built before tip-off, models trained before Nov 29), the
+same models with the seven `TMADJ_*` inputs multiplied by 0.75 scored **0.0004 better in Brier** (-0.00041 [-0.00083, -0.00002]; both halves of the nights agree) than with
+the inputs as built; 0.5 scored 0.0008 better, 1.1 worse. `predictor.TEAM_LOAD_SHRINK = 0.75` multiplies those columns when predicting, never in training, so there is no
+retrain. The scale was picked from six values on those same ten nights, so only its direction is solid; a pre-registered check on later nights (H5, `research/FINDINGS.md`) is
+to confirm it. Setting the constant to 1.0 turns it off. (The teammate input shown in a line's reasons is the shrunk value the model saw.) Weighting each teammate by his
+chance of playing did as well on its own (-0.00041) and best together with the shrink (-0.00070); not built into the app.
+
 ## 4p. What else the December 2026 research tried
 
 All tested walk-forward by season and on the graded PrizePicks lines; nothing below was adopted.

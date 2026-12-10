@@ -45,6 +45,7 @@ def retest_team_load(cut: str = "2026-12-10", min_lines: int = 1500, min_nights:
     warnings.filterwarnings("ignore")
     lines = graded_lines(cut)
     print(f"graded standard lines from {cut} on: {len(lines):,} over {lines['game_date'].nunique()} nights", flush=True)
+    print(f"teammate-load inputs shrunk by {P.TEAM_LOAD_SHRINK} (the app's live setting)", flush=True)
     if len(lines) < min_lines or lines["game_date"].nunique() < min_nights:
         print(f"Too few to test (need {min_lines:,} lines and {min_nights} nights): not running.")
         return
@@ -138,6 +139,7 @@ def tm_mismatch(cut: str = "2026-11-29"):
     inputs replaced by the real ones from the box score. Same model, same lines, only the teammate-load columns differ,
     so this is far less noisy than comparing models."""
     warnings.filterwarnings("ignore")
+    P.TEAM_LOAD_SHRINK = 1.0   # measure the inputs as built, before the live shrink the app now applies (nbaline/predictor.py)
     folder = WORK / f"cut_{cut}"
     keys = ["PTS"] + sorted(F.WITH_TEAM_LOAD)
     models = {k: pickle.loads((folder / f"new_{k}.pkl").read_bytes()) for k in keys}
@@ -203,6 +205,7 @@ def tm_attenuation(cut: str = "2026-11-29", scales: tuple = (0.0, 0.5, 0.75, 0.9
     scale differs. Reports Brier by scale, the paired difference from 1.0 with a 95% range over whole nights, and the same on each half of
     the nights, because choosing the scale on the same nights it is scored on would flatter it."""
     warnings.filterwarnings("ignore")
+    P.TEAM_LOAD_SHRINK = 1.0   # measure the inputs as built, before the live shrink the app now applies (nbaline/predictor.py)
     folder = WORK / f"cut_{cut}"
     keys = ["PTS"] + sorted(F.WITH_TEAM_LOAD)
     models = {k: pickle.loads((folder / f"new_{k}.pkl").read_bytes()) for k in keys}

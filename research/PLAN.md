@@ -136,7 +136,7 @@ through) rather than lowering the memory floor.
 6m. **[done 2026-12-10: weighted = shrink 0.75 alone (-0.0004), weighted x 0.75 best (-0.0007); see FINDINGS.md] Expected-presence teammate load.** Weight each unlisted rotation teammate by his chance of playing (rates in FINDINGS.md, fit on days before 2026-11-29) in a
    research copy of `features._expected_team_load` (patched in from research/, not editing nbaline/), and score it with the dry run's models against scale 1.0 and 0.75 on the
    same real lines (`retest_team_load.tm_attenuation` is the template). Also exclude players who left the team before calling a sit "unexpected".
-6n. **[waiting on later nights] H5**: teammate-load inputs at 0.75 beat 1.0, and weighted x 0.75 beats both, on lines from nights after Dec 9 (re-run `tm_attenuation` and `expected_presence` with cut 2026-12-10; they refuse below 1,500 lines).
+6n. **[0.75 shrink is LIVE since 2026-12-10; waiting on later nights to confirm] H5**: teammate-load inputs at 0.75 beat 1.0, and weighted x 0.75 beats both, on lines from nights after Dec 9 (re-run `tm_attenuation` and `expected_presence` with cut 2026-12-10; they refuse below 1,500 lines).
 7. **[ ] (on or after 2026-12-16) Teammate-load re-test.** As the memory note `teammate-load-retest.md`
    describes: count the graded lines from Dec 10 on first. Under about 1,500 graded lines or 4 nights, say
    it's too early rather than forcing a test. Report only; if it's clearly worse, write the rollback steps in
@@ -158,3 +158,6 @@ On or after **2026-12-17**, or when there's nothing worth testing left: write th
 FINDINGS.md, commit and push, and cancel the heartbeat (`CronDelete`; `CronList` shows its id, 013e0a27
 since 2026-12-09 evening; was cf9ff422). Taiga can also stop it any time by
 creating an empty file `research/STOP`, or by closing that session.
+
+**Note (2026-12-10):** `predictor.TEAM_LOAD_SHRINK = 0.75` is live. Research scripts that score teammate-load variants (`tm_attenuation`, `tm_mismatch`, `expected_presence`) set it to 1.0 and apply their own scales;
+`retest_team_load` (models with vs without teammate load) runs with the live setting and prints it.
