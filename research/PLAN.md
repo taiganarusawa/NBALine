@@ -87,15 +87,18 @@ through) rather than lowering the memory floor.
    of his last 10 and the trend over his last 10, for minutes and for each stat (the models already have his last 3,
    5, 10, 20, 40 and two weighted averages). Hand-checked against one player. Screen: job `inputs` with
    `name=form_screen, builder=form, keys=SCREEN_KEYS, folds=[2024]`.
-5. **[screen passed narrowly; running full test `exp_full`] Experience.** `candidates.experience(df)`: his seasons and games in our data before tonight (2017-18
+5. **[done 2026-12-09: no help, slightly worse] Experience.** `candidates.experience(df)`: his seasons and games in our data before tonight (2017-18
    on, so veterans are capped), a first-season flag, and his age if a birth date is already in `data/`
    (look first; don't download per-player pages). Young players improve during a season, which recent averages
    lag. Screen with `inputs`.
-6. **[ ] Shot-making luck.** `F.SHOTS` already has it: `SHOT_MAKING_L20` (his actual against the expected
-   points per shot of his zones, last 20) and `XPTS_PER_SHOT_L20`, used only by the stats in `F.WITH_SHOTS`.
-   Test those two columns alone (no candidates.py needed: `with_inputs` in an `ab_points` /
-   `ab_stats` job of your own in jobs.py) on Points, if its recipe lacks them, and on the scoring stats outside
-   `WITH_SHOTS` (PTS combos, FG Made, 3-PT Made, Two Pointers Made). A hot or cold shooting stretch should fade.
+6. **[closed without a run] Shot-making luck.** Already tested: `F.SHOTS` includes `SHOT_MAKING_L20` and
+   `XPTS_PER_SHOT_L20`, and TRAINING.md 4g tested the group on Points (no clear difference) and all 25 stats (10
+   kept it, `F.WITH_SHOTS`).
+6b. **[running] Season stakes.** `candidates.stakes`: games played, win percentage and rank among the 30 teams (all
+   from games before tonight's date) for his team and tonight's opponent, built from `data/team_logs.csv`.
+   Starters rest when a seed is locked or a season is lost, young players play more then, and nothing in the
+   models knows the standings. Hand-check one team's record on a date, then screen (`inputs`, builder `stakes`),
+   then the full test, and Points (`points=True`) if the stats pass.
 7. **[ ] (on or after 2026-12-16) Teammate-load re-test.** As the memory note `teammate-load-retest.md`
    describes: count the graded lines from Dec 10 on first. Under about 1,500 graded lines or 4 nights, say
    it's too early rather than forcing a test. Report only; if it's clearly worse, write the rollback steps in

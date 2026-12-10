@@ -83,3 +83,44 @@ if __name__ == "__main__":
     print("fast average of all previous games:", round(ew, 4), "->",
           round(float(got[f"R_form_XFGA_EWM{FAST_HALFLIFE}"].iloc[i]), 4))
     print("his first game has no history:", bool(got.iloc[0].isna().all()))
+
+
+def stakes(df: pd.DataFrame, keys: list[str] | None = None) -> pd.DataFrame:
+    """Where the season stands for his team and tonight's opponent: games played, win percentage and rank among
+    the 30 teams by win percentage, all counting only games before tonight's date. Starters rest when a seed
+    is locked or a season is lost, and young players play more then; nothing in the models knows the standings.
+    Same columns for every stat (the 'ALL' columns). Built from data/team_logs.csv (regular season only)."""
+    from nbaline.paths import DATA
+    t = pd.read_csv(DATA / "team_logs.csv", usecols=["SEASON_ID", "TEAM_ID", "GAME_ID", "GAME_DATE", "WL"],
+                    dtype={"GAME_ID": str})
+    t["GAME_ID"] = t["GAME_ID"].str.zfill(10)
+    t["GAME_DATE"] = pd.to_datetime(t["GAME_DATE"]).astype("datetime64[ns]")
+    t["SEASON"] = t["SEASON_ID"] % 10000
+    t["WIN"] = (t["WL"] == "W").astype(float)
+    parts = {"PLAYED": [], "WINPCT": [], "RANK": []}
+    for season, g in t.groupby("SEASON"):
+        days = pd.date_range(g["GAME_DATE"].min(), g["GAME_DATE"].max())
+        wins = g.pivot_table(index="GAME_DATE", columns="TEAM_ID", values="WIN", aggfunc="sum").reindex(days).fillna(0.0)
+        played = g.pivot_table(index="GAME_DATE", columns="TEAM_ID", values="WIN", aggfunc="count").reindex(days).fillna(0.0)
+        # standings before each date: everything up to the day before
+        w_before, p_before = wins.cumsum().shift(1), played.cumsum().shift(1)
+        pct = w_before / p_before.where(p_before > 0)
+        for name, m in (("PLAYED", p_before), ("WINPCT", pct), ("RANK", pct.rank(axis=1, ascending=False, method="min"))):
+            long = m.stack().rename(name).reset_index()
+            long.columns = ["GAME_DATE", "TEAM_ID", name]
+            long["SEASON"] = season
+            parts[name].append(long.set_index(["SEASON", "GAME_DATE", "TEAM_ID"])[name])
+    standings = pd.DataFrame({name: pd.concat(p) for name, p in parts.items()})
+    # the opponent: the other team in the same game
+    pair = t[["GAME_ID", "TEAM_ID"]].merge(t[["GAME_ID", "TEAM_ID"]], on="GAME_ID", suffixes=("", "_OPP"))
+    opp_of = pair[pair["TEAM_ID"] != pair["TEAM_ID_OPP"]].set_index(["GAME_ID", "TEAM_ID"])["TEAM_ID_OPP"]
+    me = pd.DataFrame({"SEASON": df["SEASON"], "GAME_DATE": pd.to_datetime(df["GAME_DATE"]).astype("datetime64[ns]"), "TEAM_ID": df["TEAM_ID"],
+                       "GAME_ID": df["GAME_ID"].astype(str).str.zfill(10)})
+    me["OPP_ID"] = pd.MultiIndex.from_frame(me[["GAME_ID", "TEAM_ID"]]).map(opp_of.to_dict().get)
+    key = lambda team: pd.MultiIndex.from_frame(pd.DataFrame({"s": me["SEASON"], "d": me["GAME_DATE"], "t": team}))
+    mine = standings.reindex(key(me["TEAM_ID"]))
+    theirs = standings.reindex(key(me["OPP_ID"]))
+    out = pd.DataFrame({"R_stk_ALL_PLAYED": mine["PLAYED"].to_numpy(), "R_stk_ALL_WINPCT": mine["WINPCT"].to_numpy(),
+                        "R_stk_ALL_RANK": mine["RANK"].to_numpy(), "R_stk_ALL_OPP_WINPCT": theirs["WINPCT"].to_numpy(),
+                        "R_stk_ALL_OPP_RANK": theirs["RANK"].to_numpy()}, index=df.index)
+    return out.astype("float32")
