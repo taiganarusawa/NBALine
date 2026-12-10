@@ -155,3 +155,67 @@ def environment(df: pd.DataFrame, keys: list[str] | None = None) -> pd.DataFrame
     env = pd.DataFrame(env)
     out = env.reindex(pd.to_datetime(df["GAME_DATE"]).astype("datetime64[ns]"))
     return out.set_axis(df.index).astype("float32")
+
+
+def environment_drift(df: pd.DataFrame, keys: list[str] | None = None) -> pd.DataFrame:
+    """Only the drift columns of environment(): the league's 45-day level against its previous 365 days. The levels
+    themselves tell the trees which season a game is from, and the first test showed they learn that season's quirks."""
+    env = environment(df, keys)
+    return env[[c for c in env.columns if c.endswith("REL")]].rename(columns=lambda c: c.replace("R_env_", "R_drift_"))
+
+
+# Eastern Conference teams by NBA team id (the other 15 are Western); fixed since 2017-18.
+EAST = {1610612737, 1610612738, 1610612739, 1610612741, 1610612748, 1610612749, 1610612751, 1610612752,
+        1610612753, 1610612754, 1610612755, 1610612761, 1610612764, 1610612765, 1610612766}
+
+
+def standings_race(df: pd.DataFrame, keys: list[str] | None = None) -> pd.DataFrame:
+    """The race, not just the record: for his team, its rank in its own conference, how many games it is behind
+    (negative: ahead of) the top seed, the 6th seed (the last direct playoff spot) and the 10th seed (the last
+    play-in spot), and games left; for tonight's opponent, its conference rank and games behind the 6th seed. All
+    from games before tonight's date, built from data/team_logs.csv; a fuller version of stakes()."""
+    from nbaline.paths import DATA
+    t = pd.read_csv(DATA / "team_logs.csv", usecols=["SEASON_ID", "TEAM_ID", "GAME_ID", "GAME_DATE", "WL"],
+                    dtype={"GAME_ID": str})
+    t["GAME_ID"] = t["GAME_ID"].str.zfill(10)
+    t["GAME_DATE"] = pd.to_datetime(t["GAME_DATE"]).astype("datetime64[ns]")
+    t["SEASON"] = t["SEASON_ID"] % 10000
+    t["WIN"] = (t["WL"] == "W").astype(float)
+    parts = {c: [] for c in ("RANKC", "GB1", "GB6", "GB10", "LEFT")}
+    for season, g in t.groupby("SEASON"):
+        days = pd.date_range(g["GAME_DATE"].min(), g["GAME_DATE"].max())
+        wins = g.pivot_table(index="GAME_DATE", columns="TEAM_ID", values="WIN", aggfunc="sum").reindex(days).fillna(0.0)
+        played = g.pivot_table(index="GAME_DATE", columns="TEAM_ID", values="WIN", aggfunc="count").reindex(days).fillna(0.0)
+        w, p = wins.cumsum().shift(1), played.cumsum().shift(1)
+        margin = 2 * w - p                                            # wins minus losses
+        pct = w / p.where(p > 0)
+        result = {c: pd.DataFrame(np.nan, index=days, columns=w.columns) for c in parts}
+        for conference in (EAST, set(w.columns) - EAST):
+            cols = [c for c in w.columns if c in conference]
+            pc, mc = pct[cols].fillna(-1.0).to_numpy(), margin[cols].fillna(0.0).to_numpy()
+            order = np.argsort(-pc, axis=1, kind="stable")
+            seed = np.take_along_axis(mc, order, axis=1)              # wins minus losses of the 1st, 2nd... seed
+            rank = pd.DataFrame(pc, index=days, columns=cols).rank(axis=1, ascending=False, method="min")
+            result["RANKC"].loc[:, cols] = rank
+            for name, k in (("GB1", 1), ("GB6", 6), ("GB10", 10)):
+                result[name].loc[:, cols] = (seed[:, [k - 1]] - mc) / 2    # games behind that seed's record
+        result["LEFT"] = 82 - p
+        started = p.notna()
+        for name, m in result.items():
+            long = m.where(started | (name == "LEFT")).stack().rename(name).reset_index()
+            long.columns = ["GAME_DATE", "TEAM_ID", name]
+            long["SEASON"] = season
+            parts[name].append(long.set_index(["SEASON", "GAME_DATE", "TEAM_ID"])[name])
+    race = pd.DataFrame({name: pd.concat(p) for name, p in parts.items()})
+    pair = t[["GAME_ID", "TEAM_ID"]].merge(t[["GAME_ID", "TEAM_ID"]], on="GAME_ID", suffixes=("", "_OPP"))
+    opp_of = pair[pair["TEAM_ID"] != pair["TEAM_ID_OPP"]].set_index(["GAME_ID", "TEAM_ID"])["TEAM_ID_OPP"].to_dict()
+    me = pd.DataFrame({"SEASON": df["SEASON"], "GAME_DATE": pd.to_datetime(df["GAME_DATE"]).astype("datetime64[ns]"),
+                       "TEAM_ID": df["TEAM_ID"], "GAME_ID": df["GAME_ID"].astype(str).str.zfill(10)})
+    me["OPP_ID"] = pd.MultiIndex.from_frame(me[["GAME_ID", "TEAM_ID"]]).map(opp_of.get)
+    key = lambda team: pd.MultiIndex.from_frame(pd.DataFrame({"s": me["SEASON"], "d": me["GAME_DATE"], "t": team}))
+    mine, theirs = race.reindex(key(me["TEAM_ID"])), race.reindex(key(me["OPP_ID"]))
+    out = pd.DataFrame({"R_race_ALL_RANKC": mine["RANKC"].to_numpy(), "R_race_ALL_GB1": mine["GB1"].to_numpy(),
+                        "R_race_ALL_GB6": mine["GB6"].to_numpy(), "R_race_ALL_GB10": mine["GB10"].to_numpy(),
+                        "R_race_ALL_LEFT": mine["LEFT"].to_numpy(), "R_race_ALL_OPP_RANKC": theirs["RANKC"].to_numpy(),
+                        "R_race_ALL_OPP_GB6": theirs["GB6"].to_numpy()}, index=df.index)
+    return out.astype("float32")

@@ -99,14 +99,14 @@ through) rather than lowering the memory floor.
    Starters rest when a seed is locked or a season is lost, young players play more then, and nothing in the
    models knows the standings. Hand-check one team's record on a date, then screen (`inputs`, builder `stakes`),
    then the full test, and Points (`points=True`) if the stats pass.
-6c. **[running: screen `env_screen`] League environment.** The stat models are trained on 2017-2025 and the 2026-27 Points projections
+6c. **[done 2026-12-09: failed, both versions] League environment.** The stat models are trained on 2017-2025 and the 2026-27 Points projections
    run 0.3 points high (0.1 before teammate load): the league's scoring drifts, and nothing tells the model where it
    is now. `candidates.environment`: from `data/team_logs.csv`, the league's average per team-game over the
    previous 14 and 45 days (PTS, FGA, FG3A, FTA, TOV, REB, AST, estimated possessions), and each relative to the
    same stat over the previous 365 days, all before tonight's date. Same columns for every stat (the 'ALL' ones).
    Hand-check one date by hand, screen, then the full test, then Points (`points=True`) on 2022-25 and 2025-27;
    this one matters most on the 2025-27 check seasons, so report those numbers beside the tuning ones.
-6d. **[after 6c] Standings, richer.** If 6c finishes: conference rank and games behind the 6th seed and the 10th
+6d. **[hand-check, then screen `race_screen`] Standings, richer** (`candidates.standings_race`). If 6c finishes: conference rank and games behind the 6th seed and the 10th
    (play-in) from a fixed team-to-conference map, games left, and a clinched/eliminated flag, compared against the
    current recipe (and noted next to the plain standings numbers).
 7. **[ ] (on or after 2026-12-16) Teammate-load re-test.** As the memory note `teammate-load-retest.md`
