@@ -250,3 +250,18 @@ def opponent_load(df: pd.DataFrame, keys: list[str] | None = None) -> pd.DataFra
     looked = gap[list(OPP_LOAD_STATS)].reindex(opp)
     out = pd.DataFrame({f"R_opl_ALL_{x}": looked[x].to_numpy() for x in OPP_LOAD_STATS}, index=df.index)
     return out.astype("float32")
+
+
+def fouls(df: pd.DataFrame, keys: list[str] | None = None) -> pd.DataFrame:
+    """Foul trouble: the share of his last 20 games with 5 or more fouls and with 6 (fouled out), and his average fouls in
+    his last 5. A player who fouls out or sits in foul trouble loses minutes in a way his average minutes don't show.
+    Same columns for every stat (the 'ALL' columns); each starts from his previous game."""
+    d = df[["PLAYER_ID", "GAME_DATE", "Y_XPF"]].sort_values(["PLAYER_ID", "GAME_DATE"], kind="stable")
+    prev = d.groupby("PLAYER_ID")["Y_XPF"].shift(1)
+    by = lambda s: s.groupby(d["PLAYER_ID"])
+    five, six = (prev >= 5).astype(float).where(prev.notna()), (prev >= 6).astype(float).where(prev.notna())
+    out = pd.DataFrame({
+        "R_foul_ALL_PF5_L20": by(five).rolling(20, min_periods=5).mean().reset_index(level=0, drop=True),
+        "R_foul_ALL_PF6_L20": by(six).rolling(20, min_periods=5).mean().reset_index(level=0, drop=True),
+        "R_foul_ALL_PF_L5": by(prev).rolling(5, min_periods=3).mean().reset_index(level=0, drop=True)})
+    return out.reindex(df.index).astype("float32")

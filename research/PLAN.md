@@ -109,9 +109,13 @@ through) rather than lowering the memory floor.
 6d. **[done 2026-12-09: no better than plain standings] Standings, richer** (`candidates.standings_race`). If 6c finishes: conference rank and games behind the 6th seed and the 10th
    (play-in) from a fixed team-to-conference map, games left, and a clinched/eliminated flag, compared against the
    current recipe (and noted next to the plain standings numbers).
-6e. **[running: screen `opl_screen`] Opponent load** (`candidates.opponent_load`): the teammate-load method on the opponent's rotation (usual
+6e. **[done 2026-12-09: failed screen] Opponent load** (`candidates.opponent_load`): the teammate-load method on the opponent's rotation (usual
    minutes, points, rebounds, assists, blocks, steals on the floor tonight against its recent average). Hand-check, screen
    (`inputs`, builder `opponent_load`), full test, then Points (`points=True`).
+6f. **[running: screen `foul_screen`] Foul trouble** (`candidates.fouls`): share of his last 20 games with 5+ and 6 fouls, and
+   his last-5 foul average.
+6g. **[next] Pick correlation** (analysis, no training; plan below the queue): how same-game picks move together, and what that
+   does to Power and Flex entry odds, which the app computes as if picks were independent.
 7. **[ ] (on or after 2026-12-16) Teammate-load re-test.** As the memory note `teammate-load-retest.md`
    describes: count the graded lines from Dec 10 on first. Under about 1,500 graded lines or 4 nights, say
    it's too early rather than forcing a test. Report only; if it's clearly worse, write the rollback steps in
