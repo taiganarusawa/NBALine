@@ -106,7 +106,7 @@ through) rather than lowering the memory floor.
    same stat over the previous 365 days, all before tonight's date. Same columns for every stat (the 'ALL' ones).
    Hand-check one date by hand, screen, then the full test, then Points (`points=True`) on 2022-25 and 2025-27;
    this one matters most on the 2025-27 check seasons, so report those numbers beside the tuning ones.
-6d. **[hand-check, then screen `race_screen`] Standings, richer** (`candidates.standings_race`). If 6c finishes: conference rank and games behind the 6th seed and the 10th
+6d. **[screen passed, similar to plain standings; running `race_full`] Standings, richer** (`candidates.standings_race`). If 6c finishes: conference rank and games behind the 6th seed and the 10th
    (play-in) from a fixed team-to-conference map, games left, and a clinched/eliminated flag, compared against the
    current recipe (and noted next to the plain standings numbers).
 7. **[ ] (on or after 2026-12-16) Teammate-load re-test.** As the memory note `teammate-load-retest.md`
