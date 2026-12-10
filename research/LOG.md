@@ -27,3 +27,4 @@ One line per event, newest last. Format: `YYYY-MM-DD HH:MM  what happened` (Paci
 2026-12-09 19:30  race_full done (18 min): avg -0.00006, lower on 15/25, 4 clearly better (FS, 3PA, 2PA, FG attempts), 0 worse: no better than plain standings (same winners, within 0.00003; Blks+Stls weaker). Queue 6d closed: Proposal 1 stays with plain standings.
 2026-12-09 19:40  candidates.opponent_load matches a hand calculation (PTS/REB/MIN gaps for one game), 99.6% coverage. Started opl_screen (queue 6e).
 2026-12-09 19:36  opl_screen done (3 min): FAILED (avg +0.00004, 3 of 8 lower, Assists clearly worse). Queue 6e closed. Built candidates.fouls (foul-trouble shares); hand-check next.
+2026-12-09 19:41  foul_screen done (3 min): passes the letter (avg -0.00004, 7 of 8 lower, none better/worse), tiny. Launching correlation_then_fouls: the pick-correlation analysis (research/correlation.py), then foul_full (all 25 stats, 2023+2024).

@@ -112,9 +112,9 @@ through) rather than lowering the memory floor.
 6e. **[done 2026-12-09: failed screen] Opponent load** (`candidates.opponent_load`): the teammate-load method on the opponent's rotation (usual
    minutes, points, rebounds, assists, blocks, steals on the floor tonight against its recent average). Hand-check, screen
    (`inputs`, builder `opponent_load`), full test, then Points (`points=True`).
-6f. **[running: screen `foul_screen`] Foul trouble** (`candidates.fouls`): share of his last 20 games with 5+ and 6 fouls, and
+6f. **[screen passed narrowly (avg -0.00004, 7 of 8 lower); full test `foul_full` runs after the correlation analysis] Foul trouble** (`candidates.fouls`): share of his last 20 games with 5+ and 6 fouls, and
    his last-5 foul average.
-6g. **[next] Pick correlation** (analysis, no training; plan below the queue): how same-game picks move together, and what that
+6g. **[running: job `correlation_then_fouls`] Pick correlation** (analysis, no training; plan below the queue): how same-game picks move together, and what that
    does to Power and Flex entry odds, which the app computes as if picks were independent.
 7. **[ ] (on or after 2026-12-16) Teammate-load re-test.** As the memory note `teammate-load-retest.md`
    describes: count the graded lines from Dec 10 on first. Under about 1,500 graded lines or 4 nights, say

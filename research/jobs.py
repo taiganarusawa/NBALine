@@ -106,3 +106,15 @@ def stakes_followup(at_once: int = AT_ONCE):
     inputs("stakes_check", "stakes", keys=["FS", "X3PA", "X2PA", "BS"], folds=[2025, 2026], at_once=at_once)
     inputs("stakes_points", "stakes", points=True, folds=[2022, 2023, 2024])
     inputs("stakes_points_check", "stakes", points=True, folds=[2025, 2026])
+
+
+def pick_correlation():
+    """How same-game picks move together and what it does to entry odds (research/correlation.py)."""
+    from research import correlation
+    correlation.run()
+
+
+def correlation_then_fouls(at_once: int = AT_ONCE):
+    """The pick-correlation analysis, then the full test of the foul-trouble inputs (all 25 stats, 2023-25)."""
+    pick_correlation()
+    inputs("foul_full", "fouls", folds=[2023, 2024], at_once=at_once)
