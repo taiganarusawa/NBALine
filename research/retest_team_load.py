@@ -143,8 +143,9 @@ def tm_mismatch(cut: str = "2026-11-29"):
     models = {k: pickle.loads((folder / f"new_{k}.pkl").read_bytes()) for k in keys}
     lines = graded_lines(cut)
     df = F.load_features()
-    actual = df.loc[df["GAME_DATE"] >= pd.Timestamp(cut), ["PLAYER_ID", "GAME_DATE", *F.TEAM_LOAD]].set_index(
-        ["PLAYER_ID", "GAME_DATE"])
+    actual = df.loc[df["GAME_DATE"] >= pd.Timestamp(cut), ["PLAYER_ID", "GAME_DATE", *F.TEAM_LOAD]].copy()
+    actual["GAME_DATE"] = actual["GAME_DATE"].astype("datetime64[ns]")
+    actual = actual.set_index(["PLAYER_ID", "GAME_DATE"])
     del df
     out, tips, truths = [], [], []
     for day, g in lines.groupby("game_date"):
@@ -161,7 +162,8 @@ def tm_mismatch(cut: str = "2026-11-29"):
             if not idx:
                 continue
             xs = X.iloc[idx].copy()
-            real = actual.reindex(pd.MultiIndex.from_arrays([sub["player_id"].astype(int), pd.Timestamp(day).repeat(len(sub))]))
+            when = pd.DatetimeIndex([pd.Timestamp(day)] * len(sub)).astype("datetime64[ns]")
+            real = actual.reindex(pd.MultiIndex.from_arrays([sub["player_id"].astype(int).to_numpy(), when]))
             ok = real.notna().all(axis=1).to_numpy()
             if not ok.any():
                 continue

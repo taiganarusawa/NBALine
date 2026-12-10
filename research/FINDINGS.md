@@ -30,6 +30,24 @@ live models are unchanged until Taiga approves a proposal below. How each test w
 - **Decision for you:** worth a one-hour change for a 0.1-0.2% gain on four stats? I'd say yes only if nothing
   larger turns up first; see the queue in PLAN.md.
 
+## Analysis: what not knowing who plays costs (teammate load, 6,944 real lines, Nov 29-Dec 8)
+
+The same trained model scored each graded line twice: with the teammate-load inputs as the app builds them before tip-off,
+and with those columns replaced by the real ones from the box score (`research/retest_team_load.py: tm_mismatch`).
+
+- **The estimates are accurate:** correlation with the real values 0.964-0.978 for all seven inputs; the chance of More moves
+  by 0.004 on average (0.026 at the 95th percentile) between the two.
+- **They still cost accuracy:** Brier 0.2536 with the pre-game inputs against 0.2530 with the real ones, +0.00058
+  [+0.00008, +0.00121]. That is the price of not knowing exactly who plays: late scratches, Questionable players, minutes
+  limits. It's about the size of teammate load's whole gain in the A/B (-0.0007 averaged over the 17 stats; -0.0016
+  at best), which uses true teammates.
+- **What it means:** on real lines at tip-off, expect teammate load to be about neutral to slightly positive (the
+  A/B gain less this cost), which fits the dry run (+0.0008, [-0.0012, +0.0018]). It is not harmful, and it is not the
+  large gain the A/B alone suggests. The same applies to every roster-based input (absent teammates, lineups). **The
+  Dec 16 re-test will probably come out inconclusive.**
+- **Where the gain is:** knowing who plays. Checking near tip-off (posted lineups), and Proposal 2 below (both cases for
+  a Questionable teammate), are what recover it.
+
 ## Analysis: how reliable the injury report's tags are (2026-10-20 to 2026-12-08)
 
 From the last report filed each day, against who actually played (`experiments/research/injury_status_reliability.csv`).
