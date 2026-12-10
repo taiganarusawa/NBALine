@@ -152,6 +152,13 @@ at 54.2%+ for a side.
   movement on 990. Slope of the result on the update +0.21, range [-1.76, +2.12]: too few nights (10) to say whether updates carry information.
   I can't tell which kind of news (lineup confirmed, teammate out, role) drove each update from the log.
 
+**Minutes steadiness (exploratory; suggested by another AI reply, run 2026-12-10).** Standard deviation of his minutes over his previous 10 games, divided by
+the average, cut into steady (below 0.13), middling and swingy (above 0.20), the cuts being terciles of the discovery lines and now fixed. Across all minutes there is a
+gradient: AUC of the raw chance 0.561 / 0.547 / 0.529 for non-scoring stats, 0.535 / 0.519 / 0.505 for scoring; shown picks right 58.7% (821) / 55.6% / 55.8% non-scoring,
+56.0% (386) / 52.8% / 52.7% scoring. **Held inside the 25-35 minute band it goes away**: non-scoring steady 60.1% of 649, middling 55.9%, swingy 61.7% of 248; scoring 55.8%,
+55.6%, 55.4%. So steadiness looks like a stand-in for how many minutes a player gets, not a separate factor. Registered **H4** (a null): in non-scoring stats at 25-35 minutes,
+steady and swingy players' shown picks are right within 5 points of each other on later nights. Everything stays exploratory.
+
 **Pre-registered, written 2026-12-09 before any later night was scored.** Hypotheses from this map, to be tested once on lines from nights after Dec 8
 and not adjusted afterwards (`edge_map.preregistered("2026-12-09")`; judged only with enough shown picks):
 - **H1:** non-scoring stats, usual minutes 25-35: shown picks right more than 54.2% (needs 500 shown picks). On the discovery nights: 58.5% of 1,614, which

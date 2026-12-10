@@ -54,7 +54,7 @@ def add_roles(f: pd.DataFrame) -> pd.DataFrame:
     df["_run"] = new.groupby(df["PLAYER_ID"]).cumsum()
     df["games_with_team"] = df.groupby(["PLAYER_ID", "_run"]).cumcount()   # games already played for the current team
     df["had_other_team"] = df["_run"] > 0
-    cols = ["PLAYER_ID", "GAME_DATE", "MIN_EWM", "START_RATE_L10", "STARTING", "GAMES_SINCE_RETURN", "games_with_team", "had_other_team"]
+    cols = ["PLAYER_ID", "GAME_DATE", "MIN_EWM", "MIN_L10", "MIN_STD_L10", "START_RATE_L10", "STARTING", "GAMES_SINCE_RETURN", "games_with_team", "had_other_team"]
     d = df[cols].copy()
     d["game_date"] = d["GAME_DATE"].dt.strftime("%Y-%m-%d")
     del df
@@ -66,6 +66,7 @@ def add_roles(f: pd.DataFrame) -> pd.DataFrame:
         ["low minutes (<15 a game)", "just back from an absence", "new team (first 5 games)", "starting in place of a usual reserve",
          "established starter", "usual starter, off the bench tonight"], default="bench regular")
     m["role"] = np.where(usual.isna(), "unknown", role)
+    m["min_cv"] = m["MIN_STD_L10"] / m["MIN_L10"].where(m["MIN_L10"] > 0)   # how much his minutes swing, over his previous 10 games
     m["minutes"] = pd.cut(usual, [0, 15, 20, 25, 30, 35, 60], labels=["<15", "15-20", "20-25", "25-30", "30-35", "35+"], right=False)
     m["confidence"] = pd.cut(m["side_p"], [0.5, 0.52, 0.54, 0.56, 1.0], labels=["50-52%", "52-54%", "54-56%", "56%+"], right=False)
     return m
@@ -184,3 +185,34 @@ def preregistered(since: str = "2026-12-09"):
         se = np.sqrt(RL.BREAK_EVEN * (1 - RL.BREAK_EVEN) / n)
         print(f"   {name}: right {right:.1%} of {n:,} shown picks ({(right - RL.BREAK_EVEN) / se:+.1f} standard errors from {RL.BREAK_EVEN:.1%})"
               f"{'' if n >= need else f'; too few to judge, needs {need}'}")
+    # H4 (exploratory, registered 2026-12-10 after the discovery nights): inside non-scoring stats at 25-35 usual minutes, steady players (minutes
+    # swing below CV_CUTS[0]) and swingy ones (above CV_CUTS[1]) do about equally well. A difference of more than 5 points would count against it.
+    band = m[(~m["scoring"]) & m["minutes"].isin(["25-30", "30-35"]) & m["shown"]]
+    steady, swingy = band[band["min_cv"] < CV_CUTS[0]], band[band["min_cv"] > CV_CUTS[1]]
+    if len(steady) and len(swingy):
+        print(f"   H4 non-scoring, 25-35 minutes, shown picks: steady right {steady['right'].mean():.1%} of {len(steady):,}, "
+              f"swingy {swingy['right'].mean():.1%} of {len(swingy):,} (hypothesis: within 5 points of each other)")
+
+
+# Minutes consistency (an extra exploratory hypothesis, H4): is the edge larger when a player's minutes are steady, beyond how many he plays?
+# The cut points are terciles of the 22,614 lines on the discovery nights, fixed here: CV_LOW below CV_CUTS[0], CV_HIGH above CV_CUTS[1].
+CV_CUTS = (0.13, 0.20)   # set from the discovery nights' terciles (see minutes_consistency); not to be adjusted
+
+
+def minutes_consistency(since: str | None = None):
+    """Real-line results by how steady his minutes were (standard deviation / average over his previous 10 games), separately for scoring and
+    non-scoring stats, and inside the 25-35 minute band so that expected minutes are held about equal."""
+    ck = RL.load()
+    f = forward_table(ck)
+    if since:
+        f = f[f["game_date"] >= since]
+    m = add_roles(f)
+    qs = m["min_cv"].quantile([1 / 3, 2 / 3]).round(3).tolist()
+    print(f"minutes CV terciles on these lines: {qs} (fixed cuts used below: {CV_CUTS}); lines {len(m):,}")
+    m["steadiness"] = pd.cut(m["min_cv"], [-1, CV_CUTS[0], CV_CUTS[1], 10], labels=["steady", "middling", "swingy"])
+    m["band"] = np.where(m["minutes"].isin(["25-30", "30-35"]), "25-35 min", "other minutes")
+    for name, by in (("steadiness", ["scoring", "steadiness"]), ("steadiness within 25-35 minutes", ["scoring", "band", "steadiness"])):
+        t = summarize(m[m["band"] == "25-35 min"] if "within" in name else m, [c for c in by if c != "band"] if "within" in name else by, min_lines=100)
+        print(f"\nBY {name.upper()}:")
+        print(t.drop(columns=["gain_lo", "gain_hi"]).round(4).to_string(index=False))
+    return m
