@@ -87,7 +87,7 @@ through) rather than lowering the memory floor.
    of his last 10 and the trend over his last 10, for minutes and for each stat (the models already have his last 3,
    5, 10, 20, 40 and two weighted averages). Hand-checked against one player. Screen: job `inputs` with
    `name=form_screen, builder=form, keys=SCREEN_KEYS, folds=[2024]`.
-5. **[running] Experience.** `candidates.experience(df)`: his seasons and games in our data before tonight (2017-18
+5. **[screen passed narrowly; running full test `exp_full`] Experience.** `candidates.experience(df)`: his seasons and games in our data before tonight (2017-18
    on, so veterans are capped), a first-season flag, and his age if a birth date is already in `data/`
    (look first; don't download per-player pages). Young players improve during a season, which recent averages
    lag. Screen with `inputs`.
