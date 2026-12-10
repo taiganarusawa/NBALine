@@ -9,7 +9,26 @@ live models are unchanged until Taiga approves a proposal below. How each test w
 
 ## Proposals waiting for approval
 
-None yet.
+**Proposal 1: season standings for four stat models (small gain, low risk).** Not applied.
+
+- **What:** each model gets five inputs built from games before tonight's date: his team's games played, win
+  percentage and rank among the 30 teams, and the same win percentage and rank for tonight's opponent.
+- **For which models:** Fantasy Score, 3-PT Attempted, Two Pointers Attempted and Blks+Stls: the four that came out
+  clearly better on 2023-24 + 2024-25 (-0.00047, -0.00033, -0.00026, -0.00020 Brier) and were all lower again on
+  2025-26 + 2026-27 (-0.00024, -0.00012, -0.00013, -0.00009, none worse). Over all 25 stats: lower on 18, none worse.
+- **How big:** 0.1-0.2% of each model's Brier, about the size of the absent-teammate inputs; a fifth to a tenth of
+  teammate load. Expect it to matter only at the margin (fantasy and attempt lines).
+- **Points: not recommended.** It was better on 2022-25 (-0.0028 CRPS) but flat in 2023-24 and slightly worse
+  (+0.0006, not clear) on 2025-27.
+- **What it takes:** (1) build the five columns in `features.py` from `data/team_logs.csv` for training rows, and
+  for tonight's games from the same logs through last night (the opponent comes from the schedule): about an hour;
+  (2) a new `WITH_STANDINGS` set for those four stats, (3) retrain those four (about 5 minutes) with models backed
+  up first, (4) the pre-game replay check used for teammate load. The code that builds the columns is
+  `research/candidates.py: stakes`, hand-checked against two games.
+- **Risk:** a team's rank from games only up to last night is exactly what training used, so no train/serve gap;
+  the one fragile piece is the opponent lookup for a game whose opponent isn't in `team_logs` yet.
+- **Decision for you:** worth a one-hour change for a 0.1-0.2% gain on four stats? I'd say yes only if nothing
+  larger turns up first; see the queue in PLAN.md.
 
 ## Results
 
@@ -20,4 +39,4 @@ None yet.
 | Training window: only 2020-21 on, or recent seasons weighted more (half-life 4 seasons) | Screen: 8 stats, 2024-25 | Failed, both. Lower on 1 of 8 stats each; 2020-onward worse on average (+0.00028, 4 stats clearly worse), recency weighting +0.00016 (1 clearly worse). More past seasons helps the stats, as it does Points. |
 | Recent form, three more ways (faster average, median of last 10, trend over last 10), for minutes and each stat | Screen: 8 stats, 2024-25; full: all 25 stats, 2023-24 + 2024-25; check: the two winners on 2025-27 | No meaningful effect. Screen: average -0.00004 (5 of 8 lower). Full test: average +0.00000, lower on 12 of 25; 2 stats clearly better (2-pt and 3-pt attempts, -0.0002), 1 clearly worse (Pts+Rebs, +0.0002): what luck gives over 25 tests. On 2025-27 the two winners were -0.00008 and -0.00002, not clear. The models' existing last-3/5/10/20/40, weighted averages and spread already carry what these add. Not proposed. |
 | Experience: games and seasons he has played in our data (2017-18 on), with players already in the league in 2017-18 flagged as veterans | Screen: 8 stats, 2024-25; full: all 25 stats, 2023-24 + 2024-25 | No help, slightly worse. Screen: -0.00003 (5 of 8 lower). Full test: average +0.00005, lower on 6 of 25, none clearly better, 5 clearly worse (free throws attempted and made most, +0.0003 to +0.0004). Not proposed. |
-| Season standings: games played, win percentage and rank among the 30 teams for his team and tonight's opponent (before tonight's date) | Screen: 8 stats, 2024-25; full: all 25 stats, 2023-24 + 2024-25 | Passed the full test: average -0.00008, lower on 18 of 25, 4 clearly better (Fantasy Score -0.00047, 3-PT Attempted -0.00033, Two Pointers Attempted -0.00026, Blks+Stls -0.00020) and none worse; luck would give about one better and one worse. Effects are small (about 0.1-0.2% of Brier), comparable to the absent-teammate inputs. Next: those four on 2025-27, then Points (see below when done). |
+| Season standings: games played, win percentage and rank among the 30 teams for his team and tonight's opponent (before tonight's date) | Screen: 8 stats, 2024-25; full: all 25 stats, 2023-24 + 2024-25 | Passed the full test: average -0.00008, lower on 18 of 25, 4 clearly better (Fantasy Score -0.00047, 3-PT Attempted -0.00033, Two Pointers Attempted -0.00026, Blks+Stls -0.00020) and none worse; luck would give about one better and one worse. Effects are small (about 0.1-0.2% of Brier), comparable to the absent-teammate inputs. On 2025-26 + 2026-27 the four were all lower (-0.00009 to -0.00024) and none worse (not clear individually). Points: 2022-25 CRPS -0.0028 [-0.0044, -0.0012] (2022 -0.0025, 2023 +0.0000, 2024 -0.0060), but 2025-27 +0.0006 [-0.0018, +0.0031] (leaning worse), so no Points proposal. See Proposal 1. |

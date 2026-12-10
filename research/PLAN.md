@@ -94,11 +94,21 @@ through) rather than lowering the memory floor.
 6. **[closed without a run] Shot-making luck.** Already tested: `F.SHOTS` includes `SHOT_MAKING_L20` and
    `XPTS_PER_SHOT_L20`, and TRAINING.md 4g tested the group on Points (no clear difference) and all 25 stats (10
    kept it, `F.WITH_SHOTS`).
-6b. **[full test passed; running follow-up job `stakes_followup`: check on 2025-27, then Points] Season stakes.** `candidates.stakes`: games played, win percentage and rank among the 30 teams (all
+6b. **[done 2026-12-09: 4 stats pass; Proposal 1 in FINDINGS.md; Points not recommended] Season stakes.** `candidates.stakes`: games played, win percentage and rank among the 30 teams (all
    from games before tonight's date) for his team and tonight's opponent, built from `data/team_logs.csv`.
    Starters rest when a seed is locked or a season is lost, young players play more then, and nothing in the
    models knows the standings. Hand-check one team's record on a date, then screen (`inputs`, builder `stakes`),
    then the full test, and Points (`points=True`) if the stats pass.
+6c. **[next] League environment.** The stat models are trained on 2017-2025 and the 2026-27 Points projections
+   run 0.3 points high (0.1 before teammate load): the league's scoring drifts, and nothing tells the model where it
+   is now. `candidates.environment`: from `data/team_logs.csv`, the league's average per team-game over the
+   previous 14 and 45 days (PTS, FGA, FG3A, FTA, TOV, REB, AST, estimated possessions), and each relative to the
+   same stat over the previous 365 days, all before tonight's date. Same columns for every stat (the 'ALL' ones).
+   Hand-check one date by hand, screen, then the full test, then Points (`points=True`) on 2022-25 and 2025-27;
+   this one matters most on the 2025-27 check seasons, so report those numbers beside the tuning ones.
+6d. **[after 6c] Standings, richer.** If 6c finishes: conference rank and games behind the 6th seed and the 10th
+   (play-in) from a fixed team-to-conference map, games left, and a clinched/eliminated flag, compared against the
+   current recipe (and noted next to the plain standings numbers).
 7. **[ ] (on or after 2026-12-16) Teammate-load re-test.** As the memory note `teammate-load-retest.md`
    describes: count the graded lines from Dec 10 on first. Under about 1,500 graded lines or 4 nights, say
    it's too early rather than forcing a test. Report only; if it's clearly worse, write the rollback steps in
