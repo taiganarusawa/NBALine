@@ -16,3 +16,4 @@ None yet.
 | Idea | Test | Result |
 |---|---|---|
 | Neural-net blend (70% XGBoost + 30% net) on the stat models | Screen: 8 stats, 2024-25, Brier at his usual line | Failed. Lower on 4 of 8 stats (needed 5); average change -0.00002. Only Turnovers is clearly better (-0.0004), and 1 in 8 by luck is expected. Rebounds, 3-PT Made and 3-PT Attempted leaned worse (+0.0002 to +0.0003, not clear). Not tested further. |
+| Tree settings per stat (5 variants of the settings tuned for Points) | Screen: 8 stats, 2024-25 | Failed, all five. Deeper trees were clearly worse (higher on all 8 stats, 4 clearly). Shallower, a higher minimum leaf size, fewer columns per tree and a slower learning rate were lower on only 3-4 of 8 stats, average within 0.00003 of the current settings. The settings from Points tuning are already at a flat optimum for the stats. |

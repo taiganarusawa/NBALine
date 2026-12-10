@@ -76,10 +76,10 @@ through) rather than lowering the memory floor.
    net since the start (a real gain), the 25 other stats are XGBoost alone. The neural net is scikit-learn on the
    CPU, so this is the slowest screen; the log prints each fit's time. Full test: `recipe_change` with
    `change="nn_blend"`.
-2. **[running] Tree settings per stat.** Screen: `xgb_params` (5 variants, each its own CSV:
+2. **[failed screen, 2026-12-09] Tree settings per stat.** Screen: `xgb_params` (5 variants, each its own CSV:
    `params_screen_<variant>`). All stats use the settings tuned for Points. Full test for each passing variant:
    `recipe_change` with `change="params", variant=...`.
-3. **[ ] Training window.** Screen: `recipe_change` with `change="min_season", season=2020` and then
+3. **[running] Training window** (job `window_screen` runs both screens). Screen: `recipe_change` with `change="min_season", season=2020` and then
    `change="recency", halflife=4`, both on `folds=[2024]` and `keys` = the 8 screen stats (names
    `window_min2020_screen`, `window_recency4_screen`). Recency weighting made Points worse (TRAINING.md 3).
    It's untested on the other stats.

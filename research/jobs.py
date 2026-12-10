@@ -87,3 +87,12 @@ def recipe_change(name: str, change: str, keys: list | None = None, folds: list 
 def harness_check():
     """The same recipe on both sides must come out even: checks the A/B plumbing on one stat and season."""
     ab_stats("harness_check", lambda cfg, key: cfg, keys=["TOV"], folds=[2024])
+
+
+def window_screen(at_once: int = AT_ONCE):
+    """Queue 3 in one job: train only on 2020-21 on, then weight recent seasons more (half-life 4 seasons),
+    each against the current recipe on the screen stats and season."""
+    for name, change, kw in (("window_min2020_screen", "min_season", {"season": 2020}),
+                             ("window_recency4_screen", "recency", {"halflife": 4})):
+        print(f"> {name}", flush=True)
+        recipe_change(name, change, keys=SCREEN_KEYS, folds=SCREEN, at_once=at_once, **kw)
