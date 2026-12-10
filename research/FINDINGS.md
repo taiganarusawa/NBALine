@@ -15,3 +15,4 @@ None yet.
 
 | Idea | Test | Result |
 |---|---|---|
+| Neural-net blend (70% XGBoost + 30% net) on the stat models | Screen: 8 stats, 2024-25, Brier at his usual line | Failed. Lower on 4 of 8 stats (needed 5); average change -0.00002. Only Turnovers is clearly better (-0.0004), and 1 in 8 by luck is expected. Rebounds, 3-PT Made and 3-PT Attempted leaned worse (+0.0002 to +0.0003, not clear). Not tested further. |
