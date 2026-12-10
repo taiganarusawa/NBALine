@@ -150,3 +150,9 @@ def ablation_audit(at_once: int = AT_ONCE, groups: list | None = None):
             return replace(cfg, features=[f for f in cfg.features if f not in drop])
 
         ab_stats(f"audit_{group}", change, keys=keys, folds=[2025, 2026], at_once=at_once)
+
+
+def backfill_injury_reports():
+    """Save the official injury reports the NBA hasn't deleted yet (research/backfill_injuries.py), with Taiga's OK."""
+    from research import backfill_injuries
+    backfill_injuries.run()
