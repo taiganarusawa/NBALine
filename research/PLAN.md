@@ -48,6 +48,13 @@ jobs: [jobs.py](jobs.py), candidate inputs: `candidates.py` (written as needed).
 Each step's job, as one command:
 `PYTHONPATH=. .venv/Scripts/python.exe -m research.harness launch NAME research.jobs:FUNCTION '{"arg": ...}'`
 
+Right **after** it has started (not in parallel, or the waiter reads the last job's "done"), start the waiter as
+a background command (`run_in_background`), which wakes the session when the job ends and imports nothing heavy:
+`.venv/Scripts/python.exe research/wait.py`
+
+If a job fails from lack of memory, relaunch it with `"at_once": 1` (for `ab_stats`-based jobs, pass it
+through) rather than lowering the memory floor.
+
 ## When a change counts (fixed before any result; don't move it)
 
 1. **Screen** (one season, 2024-25, eight stats: FG Attempted, 3-PT Attempted, Rebounds, Assists, PRA, Pts+Asts,
@@ -106,5 +113,6 @@ Each step's job, as one command:
 ## Stopping
 
 On or after **2026-12-17**, or when there's nothing worth testing left: write the final summary at the top of
-FINDINGS.md, commit and push, and cancel the heartbeat (`CronDelete`). Taiga can also stop it any time by
+FINDINGS.md, commit and push, and cancel the heartbeat (`CronDelete`; `CronList` shows its id, cf9ff422
+when it was set up). Taiga can also stop it any time by
 creating an empty file `research/STOP`, or by closing that session.

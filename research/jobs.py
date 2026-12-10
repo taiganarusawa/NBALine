@@ -6,7 +6,7 @@ from dataclasses import replace
 
 from nbaline import features as F
 from nbaline.modeling import Config
-from research.harness import POINTS_TUNE, SCREEN, SCREEN_KEYS, TUNE, ab_points, ab_stats
+from research.harness import AT_ONCE, POINTS_TUNE, SCREEN, SCREEN_KEYS, TUNE, ab_points, ab_stats
 
 
 def smoke(seconds: int = 60):
@@ -25,10 +25,10 @@ def with_inputs(cols: list[str]):
 # (a real gain, TRAINING.md 3); the other 25 stats are XGBoost alone. Double/triple doubles predict a chance,
 # which the blend's neural net (a regression) doesn't, so they're left out.
 def nn_blend(name: str = "nn_blend_screen", weight: float = 0.3, keys: list | None = None,
-             folds: list | None = None):
+             folds: list | None = None, at_once: int = AT_ONCE):
     def change(cfg: Config, key: str):
         return None if key in F.YES_NO_STATS else replace(cfg, model="ens", ens_w=weight)
-    ab_stats(name, change, keys=keys or SCREEN_KEYS, folds=folds or SCREEN)
+    ab_stats(name, change, keys=keys or SCREEN_KEYS, folds=folds or SCREEN, at_once=at_once)
 
 
 # ---- 2. Tree settings per stat. Every stat model uses the settings tuned for Points (recipes.TUNED).
@@ -42,17 +42,17 @@ PARAM_VARIANTS = {
 
 
 def xgb_params(variants: list | None = None, keys: list | None = None, folds: list | None = None,
-               prefix: str = "params_screen"):
+               prefix: str = "params_screen", at_once: int = AT_ONCE):
     for v in variants or list(PARAM_VARIANTS):
         def change(cfg: Config, key: str, v=v):
             return replace(cfg, params={**cfg.params, **PARAM_VARIANTS[v](cfg.params)})
         print(f"> {v}", flush=True)
-        ab_stats(f"{prefix}_{v}", change, keys=keys or SCREEN_KEYS, folds=folds or SCREEN)
+        ab_stats(f"{prefix}_{v}", change, keys=keys or SCREEN_KEYS, folds=folds or SCREEN, at_once=at_once)
 
 
 # ---- 3 onward: candidate inputs (research/candidates.py builds their columns from past games only).
 def inputs(name: str, builder: str, cols: list[str] | None = None, keys: list | None = None,
-           folds: list | None = None, points: bool = False):
+           folds: list | None = None, points: bool = False, at_once: int = AT_ONCE):
     """A/B of extra inputs built by research.candidates.<builder>(df) -> DataFrame of new columns. `cols` limits
     which of them each recipe gets (default: all). points=True tests the points model instead."""
     from research import candidates
@@ -67,11 +67,12 @@ def inputs(name: str, builder: str, cols: list[str] | None = None, keys: list | 
         ab_points(name, lambda cfg: with_inputs(cols or made)(cfg), folds=folds or POINTS_TUNE, columns=columns)
     else:
         ab_stats(name, lambda cfg, key: with_inputs(cols or made)(cfg), keys=keys, folds=folds or TUNE,
-                 columns=columns)
+                 columns=columns, at_once=at_once)
 
 
 # ---- Settings-level changes for the full test: the same change on every stat over the tuning or check seasons.
-def recipe_change(name: str, change: str, keys: list | None = None, folds: list | None = None, **kw):
+def recipe_change(name: str, change: str, keys: list | None = None, folds: list | None = None,
+                  at_once: int = AT_ONCE, **kw):
     """change: 'nn_blend' (kw: weight), 'min_season' (kw: season), 'recency' (kw: halflife), or
     'params' (kw: variant, a PARAM_VARIANTS name)."""
     makers = {
@@ -80,7 +81,7 @@ def recipe_change(name: str, change: str, keys: list | None = None, folds: list 
         "recency": lambda cfg, key: replace(cfg, recency_halflife=kw["halflife"]),
         "params": lambda cfg, key: replace(cfg, params={**cfg.params, **PARAM_VARIANTS[kw["variant"]](cfg.params)}),
     }
-    ab_stats(name, makers[change], keys=keys, folds=folds or TUNE)
+    ab_stats(name, makers[change], keys=keys, folds=folds or TUNE, at_once=at_once)
 
 
 def harness_check():
