@@ -167,6 +167,41 @@ and not adjusted afterwards (`edge_map.preregistered("2026-12-09")`; judged only
 - **H3:** scoring stats (Points and the combos with points): no edge (at or below 54.2%). Discovery: 54.0% of 1,556.
 New lines are only logged when the app is used, so the nights from Dec 9 on will fill in as you check lines.
 
+## Analysis: shrinking the pre-game teammate-load inputs, and who sits without being flagged (2026-12-10)
+
+**Shrinkage works on real lines (`research/retest_team_load.py: tm_attenuation`).** The dry run's models scored 7,013 of your real lines with the seven teammate-load inputs
+multiplied by a scale (1.0 = as the app builds them). Same models, same lines, only the scale differs. Brier minus scale 1.0, 95% range over whole nights, then each half of the nights:
+
+| Scale | Brier | Difference from 1.0 | First half | Second half |
+|---|---|---|---|---|
+| 0 (no teammate load) | 0.2528 | -0.00053 [-0.00194, +0.00072] | -0.00004 | -0.00163 |
+| 0.5 | 0.2525 | -0.00084 [-0.00164, +0.00006] | -0.00065 | -0.00127 |
+| **0.75** | 0.2529 | **-0.00041 [-0.00087, -0.00002]** | -0.00030 | -0.00067 |
+| 0.9 | 0.2531 | -0.00022 [-0.00043, -0.00003] | -0.00018 | -0.00030 |
+| 1.0 (as now) | 0.2533 | 0 | | |
+| 1.1 | 0.2535 | +0.00019 [-0.00007, +0.00033] | +0.00020 | +0.00016 |
+
+Trusting the estimate less is what you'd expect for inputs that are noisy at prediction time but exact in training. A scale of 0.75 recovers about the whole of the teammate-load gain the
+A/B found (-0.0007) with a range that excludes zero and both halves agreeing; 0.5 does better still, but the scale was picked from six values on these same 10 nights, so only the direction is
+solid. **H5 (pre-registered 2026-12-10):** on lines from nights after Dec 9, the models with the teammate-load inputs at 0.75 score better than at 1.0.
+**Proposal 4 (small, not applied):** in `predictor.py`, multiply the seven `TMADJ_*` inputs by 0.75 when predicting tonight's lines (not in training). No retrain, one line, easy to undo; do it after H5 is checked
+on fresh nights.
+
+**Who sits without being on the report (`research/unreported_absences.py`).** 148 days, 2,187 team-nights; the report used is the last one saved at least 30 minutes before tip-off, and
+team-nights that hadn't submitted their list are left out. 19,194 rotation player-games (usual minutes 15+) not flagged Out or Doubtful:
+
+- **Chance of sitting by what the report said:** Questionable **43.5%** (508), Probable 4.9% (225), Available 2.9% (1,066), **not on the report 4.7% (819 of 17,395)**.
+- **Among players not on the report, what predicts a sit** (all known before tip-off): minutes in his last game under 15: **23.2%** sat (1,937); 36+: 0.9%. Missed 3 or more of the team's last 10:
+  12.8% (3,917); played all ten: 1.2% (8,176). Usual minutes 15-22: 10.5% (5,751); 30+: 0.95% (4,529). **Back-to-back, late season, and how many teammates are already out: no relationship**
+  (4.3%, 4.8%, 4.6-5.4%).
+- A logistic model on those facts gets AUC 0.875 (5-fold by date; range 0.864 to 0.888). **Read that with care:** it mostly says "players who were recently out or barely playing are more likely
+  to be out again", and I haven't yet removed players who were traded away, waived or sent to the G League (they still appear on the team's recent roster and "sit"), so some of it is an artifact.
+- **Rules don't work, probabilities might.** Assuming a player is out if he missed the team's last game is wrong 69% of the time (1,202 players; 31% sat; it catches 46% of the unflagged sits). If he also
+  played under 15 minutes in the last game he played: 50% sat, catching 27%. "Out" is the wrong call for those players, but their 31% to 50% chance of sitting is real information, and it is
+  what the app ignores today when a report exists (it assumes everyone unlisted plays; its guess for missing reports uses a stricter rule, `GUESS_OUT_AFTER`).
+- **Next, not yet done:** weight each unlisted teammate by his chance of playing (one minus the rates above) when computing teammate load, instead of counting him as playing, and score that against 0.75 shrinkage on the
+  same lines. Rates would be fit on days before Nov 29 so the real lines stay unseen. That is a change to `features.py`, so a research copy first.
+
 ## Analysis: what not knowing who plays costs (teammate load, 6,944 real lines, Nov 29-Dec 8)
 
 The same trained model scored each graded line twice: with the teammate-load inputs as the app builds them before tip-off,

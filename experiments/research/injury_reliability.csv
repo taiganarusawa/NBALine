@@ -1,0 +1,11 @@
+status,rotation,n,played,se,minutes_vs_usual
+Available,False,480,0.506,0.023,1.24
+Available,True,1474,0.956,0.005,0.96
+Doubtful,False,20,0.0,0.0,
+Doubtful,True,87,0.0,0.0,
+Out,False,3579,0.0,0.0,1.54
+Out,True,6404,0.0,0.0,1.37
+Probable,False,24,0.667,0.096,1.32
+Probable,True,150,0.96,0.016,1.01
+Questionable,False,63,0.222,0.052,1.35
+Questionable,True,379,0.557,0.026,0.91

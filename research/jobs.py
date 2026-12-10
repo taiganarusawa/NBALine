@@ -174,3 +174,15 @@ def edge_map():
     """Where the model's edge on real lines lives: by stat, role, usual minutes and confidence (research/edge_map.py)."""
     from research import edge_map as em
     em.run()
+
+
+def tm_attenuation(cut: str = "2026-11-29"):
+    """Does shrinking the pre-game teammate-load inputs help on real lines? (research/retest_team_load.py)"""
+    from research import retest_team_load as rt
+    rt.tm_attenuation(cut=cut)
+
+
+def unreported_absences():
+    """Rotation players who sat without being flagged out, and whether they can be seen coming (research/unreported_absences.py)."""
+    from research import unreported_absences as ua
+    ua.run()

@@ -195,3 +195,52 @@ def tm_mismatch(cut: str = "2026-11-29"):
     print("how close each pre-game input is to the real one (correlation, share within 10% of the spread):")
     for c in F.TEAM_LOAD:
         print(f"  {c:12} corr {np.corrcoef(ta[c], tb[c])[0, 1]:.3f}")
+
+
+def tm_attenuation(cut: str = "2026-11-29", scales: tuple = (0.0, 0.5, 0.75, 0.9, 1.0, 1.1)):
+    """Would trusting the pre-game teammate-load estimate a bit less help? The dry run's models score each graded line with the
+    teammate-load inputs multiplied by each scale (1.0 = as the app builds them, 0 = no teammate load). Same model, same lines, only the
+    scale differs. Reports Brier by scale, the paired difference from 1.0 with a 95% range over whole nights, and the same on each half of
+    the nights, because choosing the scale on the same nights it is scored on would flatter it."""
+    warnings.filterwarnings("ignore")
+    folder = WORK / f"cut_{cut}"
+    keys = ["PTS"] + sorted(F.WITH_TEAM_LOAD)
+    models = {k: pickle.loads((folder / f"new_{k}.pkl").read_bytes()) for k in keys}
+    lines = graded_lines(cut)
+    parts = []
+    for day, g in lines.groupby("game_date"):
+        reqs = [dict(player=r.player, stat=r.stat, line=float(r.line), key=r.key) for r in g.itertuples()]
+        built = P.predict_requests(reqs, pd.Timestamp(day), True, True, [])
+        if built is None:
+            continue
+        X, resolved = built[0], built[1]
+        got = {(int(r["pid"]), r["key"], float(r["line"])): i for i, r in enumerate(resolved)}
+        for key in keys:
+            sub = g[g["key"] == key]
+            idx = [got.get((int(r.player_id), key, float(r.line))) for r in sub.itertuples()]
+            sub, idx = sub[[i is not None for i in idx]], [i for i in idx if i is not None]
+            if not idx:
+                continue
+            ls = sub["line"].astype(float).tolist()
+            out = sub[["game_date", "player_id", "stat", "result"]].copy()
+            for s in scales:
+                xs = X.iloc[idx].copy()
+                xs[F.TEAM_LOAD] = xs[F.TEAM_LOAD].to_numpy() * s
+                out[f"p_{s}"] = models[key].prob_over(xs, ls)[1]
+            parts.append(out)
+        print(f"{day}: done", flush=True)
+    d = pd.concat(parts)
+    d.to_csv(OUT / f"tm_attenuation_{cut}.csv", index=False)
+    y = (d["result"] == "over").astype(float).to_numpy()
+    nights = sorted(d["game_date"].unique())
+    halves = {"first half": d["game_date"].isin(nights[: len(nights) // 2]).to_numpy(), "second half": d["game_date"].isin(nights[len(nights) // 2:]).to_numpy()}
+    print(f"\n{len(d):,} lines over {len(nights)} nights")
+    print("scale   Brier   minus scale 1.0 (95% range over nights)       first half   second half")
+    base = (d["p_1.0"].to_numpy() - y) ** 2
+    for s in scales:
+        b = (d[f"p_{s}"].to_numpy() - y) ** 2
+        diff = pd.Series(b - base).groupby(d["game_date"].to_numpy()).mean()
+        rng = np.random.default_rng(0)
+        boots = [diff.sample(len(diff), replace=True, random_state=int(rng.integers(1e9))).mean() for _ in range(1000)]
+        h = [float((b - base)[m].mean()) for m in halves.values()]
+        print(f"{s:5}  {b.mean():.4f}   {(b - base).mean():+.5f} [{np.percentile(boots, 2.5):+.5f}, {np.percentile(boots, 97.5):+.5f}]      {h[0]:+.5f}    {h[1]:+.5f}", flush=True)
