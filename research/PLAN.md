@@ -163,3 +163,5 @@ creating an empty file `research/STOP`, or by closing that session.
 `retest_team_load` (models with vs without teammate load) runs with the live setting and prints it.
 
 **Note (2026-12-10, later):** the presence weighting is live too (`features.WEIGHT_BY_PRESENCE`, rates as constants fit before Nov 29). Research scripts that need the raw inputs set `P.TEAM_LOAD_SHRINK = 1.0` and `F.WEIGHT_BY_PRESENCE = False`.
+
+**Board snapshots (2026-12-10):** `research/board_changes.py` (job `board_changes`): lines change 0.37% between snapshots, but 41% of players who vanish before tip-off didn't play (13 of 32). Proposal 5 in FINDINGS.md. More snapshots only come from you pressing Collect or pasting (never automated).

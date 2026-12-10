@@ -192,3 +192,9 @@ def expected_presence(cut: str = "2026-11-29"):
     """Teammate load weighted by each teammate's chance of playing, against the app's and the 0.75 shrinkage (research/expected_presence.py)."""
     from research import expected_presence as ep
     ep.run(cut=cut)
+
+
+def board_changes():
+    """What changes on the board between snapshots in the app's own log (research/board_changes.py)."""
+    from research import board_changes as bc
+    bc.run()

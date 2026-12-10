@@ -191,6 +191,25 @@ the report, a logistic regression on whether he missed the team's last game, min
 - **H5 extended (registered 2026-12-10, rates fixed as fit before Nov 29; both are now live, so the check compares weighted x 0.75 against the old inputs by switching `features.WEIGHT_BY_PRESENCE` off and `predictor.TEAM_LOAD_SHRINK` to 1.0):** on lines from nights after Dec 9, teammate load weighted x 0.75 beats as-now (primary) and beats shrink 0.75 alone (secondary).
   Rerun `research.jobs:expected_presence` with `{"cut": "2026-12-10"}` once there are 1,500+ lines and 4 nights.
 
+## Analysis: what changes on the PrizePicks board between your snapshots (`research/board_changes.py`, 2026-12-10)
+
+Prompted by a fifth AI reply that proposed collecting the board four times a day for a week. A schedule of automatic captures would be scraping PrizePicks, which is off limits;
+the version that fits the rules is pressing the Collect bookmark yourself at set times, and the app already logs every paste. Your existing log has 59 board-sized snapshots (100+ lines), 30
+comparable consecutive pairs (70%+ of the players in common) on 15 game days, usually about 30 minutes apart (median 0.5 hours). Read-only on your database.
+
+- **PrizePicks sets its numbers early and leaves them alone.** Of 39,388 lines kept from one snapshot to the next, **145 (0.37%)** changed their number.
+- **But it pulls lines for players who then don't play.** 32 players left the board **before their game's tip-off** (another 196 left after their game had started, which says nothing).
+  **13 of those 32 (40.6%) did not play** (a void result or no stat), against **34 of 1,367 (2.5%)** of the players who stayed. Of all 47 non-players in these comparable games, 28% had already vanished
+  from the board before tip-off. That is the one place the board reacts to news, and it points the same way as the injury analysis: the information is about who plays, not about the
+  projection's size.
+- **Caveats:** 32 players, 13 non-players: a large contrast on a small sample, the pairs are a self-selected set (days you pasted twice), and I can't tell a line pulled for an injury from one pulled for another reason.
+  New lines for players already on the board (2,223) and new players (59) show a board that fills in during the day rather than one that is revised.
+- **Proposal 5 (small, not applied):** when you paste a newer board for the same day, Best lines would flag players who were on your earlier paste and have disappeared ("Left the board: 41% of
+  players who did before tip-off didn't play"). One comparison between two stored snapshots, no new data collection. A further step, treating a vanished player as probably out in the teammate-load
+  estimate, would use the PrizePicks board as an input about who plays (not a line value); that is your call given the no-betting-lines rule.
+- **The reply's other asks:** closing against opening accuracy and movement predicting outcomes need many more moved lines than the 145 here; collecting for a week by hand (2-3 presses of Collect a day) would add
+  some, but at a 0.4% move rate, a week yields only a few hundred.
+
 ## Analysis: shrinking the pre-game teammate-load inputs, and who sits without being flagged (2026-12-10)
 
 **Shrinkage works on real lines (`research/retest_team_load.py: tm_attenuation`).** The dry run's models scored 7,013 of your real lines with the seven teammate-load inputs
