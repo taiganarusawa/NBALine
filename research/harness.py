@@ -47,7 +47,7 @@ MIN_FREE_GB = 2.5            # memory a job needs before it starts: each worker 
 AT_ONCE = 2                  # training workers at a time (the PC has 16 GB and a 6 GB GPU)
 
 Change = Callable[[Config, str], Config | None]   # (a stat's recipe, its key) -> the changed recipe, or None to skip it
-Columns = Callable[[pd.DataFrame], pd.DataFrame]  # training rows -> extra input columns on the same index
+Columns = Callable[[pd.DataFrame, list[str]], pd.DataFrame]   # (training rows, stats) -> extra input columns, same index
 
 
 # ---------------------------------------------------------------- the A/B tests
@@ -59,16 +59,15 @@ def ab_stats(name: str, change: Change, keys: list[str] | None = None, folds: li
     ev = pd.read_csv(EXPERIMENTS / "stat_models.csv").set_index("key")
     keys = [k for k in (keys or F.OTHER_STATS) if k in ev.index]
     df = F.load_features()
-    if columns is not None:
-        df = pd.concat([df, columns(df)], axis=1)
+    extra = columns(df, keys) if columns is not None else None
     cfgs = {}
     for key in keys:
         before = stat_recipe(key, ev.loc[key]["dist"])
         after = change(before, key)
         if after is not None:
             cfgs[key] = (before, after)
-    rows = df[SM._columns([c for pair in cfgs.values() for c in pair], list(cfgs))]
-    del df
+    rows = _needed(df, extra, SM._columns([c for pair in cfgs.values() for c in pair], list(cfgs)))
+    del df, extra
     scored = {}
     with SM.training_workers(rows, at_once) as pool:
         futures = {pool.submit(_score, key, S, cfg, ev.loc[key]["dist"]): (key, S, i)
@@ -113,10 +112,11 @@ def ab_points(name: str, change: Callable[[Config], Config], folds: list[int] = 
     """The points recipe (before) against change(recipe) (after): CRPS per game on each fold, with a 95%
     interval that resamples whole nights. Saves OUT/<name>.csv."""
     df = F.load_features()
-    if columns is not None:
-        df = pd.concat([df, columns(df)], axis=1)
+    extra = columns(df, ["PTS"]) if columns is not None else None
     before = points_recipe()
     after = change(before)
+    df = _needed(df, extra, list(dict.fromkeys(["SEASON", "GAME_DATE", "PTS", *before.features, *after.features])))
+    del extra
     diffs, nights, rows = [], [], []
     for S in folds:
         tr, te = df[df["SEASON"] < S], df[df["SEASON"] == S]
@@ -142,6 +142,15 @@ def ab_points(name: str, change: Callable[[Config], Config], folds: list[int] = 
                               else "no clear difference", "")
     _save(res, name)
     return res
+
+
+def _needed(df: pd.DataFrame, extra: pd.DataFrame | None, cols: list[str]) -> pd.DataFrame:
+    """Just the columns a test reads, with any candidate columns joined on: copying the whole 551-column
+    frame to add a few would double the memory a job needs."""
+    rows = df[[c for c in cols if c in df]]
+    if extra is not None:
+        rows = rows.join(extra[[c for c in cols if c in extra and c not in rows]])
+    return rows
 
 
 def _save(res: pd.DataFrame, name: str):

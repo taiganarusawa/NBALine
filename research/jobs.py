@@ -51,23 +51,25 @@ def xgb_params(variants: list | None = None, keys: list | None = None, folds: li
 
 
 # ---- 3 onward: candidate inputs (research/candidates.py builds their columns from past games only).
-def inputs(name: str, builder: str, cols: list[str] | None = None, keys: list | None = None,
-           folds: list | None = None, points: bool = False, at_once: int = AT_ONCE):
-    """A/B of extra inputs built by research.candidates.<builder>(df) -> DataFrame of new columns. `cols` limits
-    which of them each recipe gets (default: all). points=True tests the points model instead."""
+def inputs(name: str, builder: str, keys: list | None = None, folds: list | None = None, points: bool = False,
+           at_once: int = AT_ONCE):
+    """A/B of extra inputs built by research.candidates.<builder>(rows, keys) -> DataFrame of new columns named
+    R_<idea>_<stat>_<what>. Each stat's recipe takes its own stat's columns and minutes' (candidates.for_stat).
+    points=True tests the points model instead, with every column built for it."""
     from research import candidates
     made = []   # the new columns' names, known once they're built (before any recipe is changed)
 
-    def columns(df):
-        new = getattr(candidates, builder)(df)
+    def columns(df, stats):
+        new = getattr(candidates, builder)(df, stats)
         made.extend(new.columns)
         return new
 
     if points:
-        ab_points(name, lambda cfg: with_inputs(cols or made)(cfg), folds=folds or POINTS_TUNE, columns=columns)
+        ab_points(name, lambda cfg: with_inputs(candidates.for_stat(made, "PTS"))(cfg),
+                  folds=folds or POINTS_TUNE, columns=columns)
     else:
-        ab_stats(name, lambda cfg, key: with_inputs(cols or made)(cfg), keys=keys, folds=folds or TUNE,
-                 columns=columns, at_once=at_once)
+        ab_stats(name, lambda cfg, key: with_inputs(candidates.for_stat(made, key))(cfg), keys=keys,
+                 folds=folds or TUNE, columns=columns, at_once=at_once)
 
 
 # ---- Settings-level changes for the full test: the same change on every stat over the tuning or check seasons.
