@@ -125,6 +125,22 @@ From the last report filed each day, against who actually played (`experiments/r
 - What it takes: in `predictor.py`, a second `predict_requests` pass with the teammate in `overrides` out, and a line
   in the Best lines card showing the other case. Under an hour, no retrain.
 
+## What ChatGPT and Gemini suggested (replies to `EXTERNAL_BRIEF.md`), and what I did with each
+
+I checked what could be checked. Treat anything below marked "unverified" as a guess by those models.
+
+| Idea | Source | What I found / did |
+|---|---|---|
+| Treat a Questionable teammate as two scenarios and mix the two predictions by his chance of playing | both, as the top idea | The same as Proposal 2. Both want it first. Being tested on history (below). |
+| Historical injury-report archive (ChatGPT: "`llimllib/nba_data` has reports back to 2018") | ChatGPT | **Wrong source.** That repository holds game logs, season stats and college data, no injury reports. But the NBA's own file server (the one the app uses) still serves reports from Dec 25, 2025 on and deletes older ones daily, so I **downloaded the remaining ~108 game days** (with Taiga's OK) before they disappear. |
+| Train a model of "does he play" from status, reason and report history | ChatGPT | Doing it with the backfilled reports (about 160 game days with the 50 already saved). Far less than 2018 on, but real. |
+| Play-by-play substitution patterns and lineup stints (first sub time, closing frequency, shared minutes) | both | The repository `ramirobentes/nba_data` is real (parquet, 1996-97 to 2025-26, updated daily), derived from NBA's public feeds, **no license stated**, sizes not stated. Would be a large third-party download: **not started; needs your OK and a license decision.** ChatGPT's own estimate was 0 to 0.0005 Brier. |
+| Injury-status volatility as an input (how often a player was Questionable or flipped status) | Gemini | Needs history that only starts Oct 2026 (now Dec 2025 with the backfill); too short to train on safely. Revisit after the backfill. |
+| Normalize the target by the league's scoring level (or a post-hoc drift correction) | both | Reasonable and different from what failed (it doesn't give the trees a season fingerprint). Not tested yet. |
+| College stats as a rookie prior; transactions; Draft Combine measurements | ChatGPT | Both models call them small and subgroup-only; none has a verified bulk source. Parked. |
+| Shot-quality luck; opponent turnover and steal rates; team pace by rest | Gemini | Already in the models or already tested (shot-making in `SHOTS`; opponent rates in the 29-input matchup test; rest in the travel and fatigue test). |
+| Prequential (forward-only) evaluation on real lines; Holm or Benjamini-Hochberg for many tests; keep a truly untouched block of nights | both | Right in principle. The app's chance adjustment is already switched on only after a test that learns from earlier nights and scores the next one (`calibration.py`). The 2025-27 check seasons have been looked at repeatedly, so the nights from Dec 10 on are the first untouched block. |
+
 ## Analysis: how same-game picks move together (not a model change)
 
 Priced as independent, an entry's odds ignore that teammates share a game. Measured on 2022-23 to 2026-27 box scores for
