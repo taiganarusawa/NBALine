@@ -201,6 +201,7 @@ def predict_requests(reqs: list[dict], game_date: pd.Timestamp, use_schedule: bo
 
     blank = dict(GAME_DATE=game_date, SEASON=cur, SEASON_ID=int(f"2{cur}"))
     new_p, new_t, overrides, resolved, official = {}, {}, {}, [], set()
+    statuses: dict = {}   # each listed player's tag on tonight's report, for weighting teammates in teammate load
     lineup = _lineup(game_date)   # who's starting, once the teams' lineups are posted
     looked_up: dict = {}   # a pasted board has about 10 lines per player: look each player up once
     for r in reqs:
@@ -230,6 +231,7 @@ def predict_requests(reqs: list[dict], game_date: pd.Timestamp, use_schedule: bo
         overrides.setdefault(gid, set()).update(outs)
         if r.get("inj"):  # official report covers these teams: no guessing from recent games
             official |= {(gid, team_ids[c]) for c in r["inj"]["covered"]}
+            statuses.update({pid: tag for pid, (tag, _) in r["inj"]["listed"].items()})
         resolved.append(dict(r, pid=pid, name=pl["PLAYER_NAME"], team=team, team_id=team_id, gid=gid,
                              opp=r["opp"].upper(), role=role))
     if not resolved:
@@ -256,7 +258,7 @@ def predict_requests(reqs: list[dict], game_date: pd.Timestamp, use_schedule: bo
     t = pd.concat([t, pd.DataFrame(new_t.values())], ignore_index=True)
     needed = F.history_keys({r.get("key", "PTS") for r in resolved} - {"PTS"})
     df, details = F.build_features(p, t, overrides, official, stats=needed or None,
-                                   stat_players={pid for _, pid in new_p})
+                                   stat_players={pid for _, pid in new_p}, statuses=statuses)
     # .copy() packs the ~200 columns (added one at a time while building) into one block, so pandas
     # doesn't warn that the table is "highly fragmented" when the next step adds the index columns
     rows = df[df["GAME_ID"].str.startswith("PRED")].copy().set_index(["GAME_ID", "PLAYER_ID"])

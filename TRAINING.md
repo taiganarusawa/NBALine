@@ -889,7 +889,17 @@ same models with the seven `TMADJ_*` inputs multiplied by 0.75 scored **0.0004 b
 the inputs as built; 0.5 scored 0.0008 better, 1.1 worse. `predictor.TEAM_LOAD_SHRINK = 0.75` multiplies those columns when predicting, never in training, so there is no
 retrain. The scale was picked from six values on those same ten nights, so only its direction is solid; a pre-registered check on later nights (H5, `research/FINDINGS.md`) is
 to confirm it. Setting the constant to 1.0 turns it off. (The teammate input shown in a line's reasons is the shrunk value the model saw.) Weighting each teammate by his
-chance of playing did as well on its own (-0.00041) and best together with the shrink (-0.00070); not built into the app.
+chance of playing did as well on its own (-0.00041) and best together with the shrink (-0.00070), and since 2026-12-10 the app does both.
+
+**Weighting teammates by their chance of playing (live since 2026-12-10; `features._presence`, `features.WEIGHT_BY_PRESENCE`).** For tonight's games only, each rotation
+teammate counts as his chance of playing times his usual production instead of in full. A player on the injury report as Questionable, Probable or Available gets the rate
+for his tag (he sat 43.3%, 4.5% and 2.8% of the time on the 138 days of saved reports before Nov 29, 2026); one not on the report gets `chance_of_sitting`, a small
+logistic regression on whether he missed the team's last game, minutes in his last game, how many of the team's last 10 he missed and his usual minutes (4.8% sat
+overall; 31% of those who missed the last game). The numbers are constants in `features.py`, fit once on days before Nov 29 so the real lines scored afterwards were unseen;
+they haven't been refit. On 7,013 graded lines (models trained before Nov 29) weighted-and-shrunk scored 0.0007 better in Brier than the inputs as they were built before
+(-0.00070 [-0.00132, -0.00013]) and 0.0003 better than the shrink alone (-0.00028 [-0.00052, -0.00001]), both halves of the nights agreeing; five versions were scored on the same ten
+nights, so a pre-registered check on later nights (H5) is to confirm it. Training is untouched: with the flag off the inputs are identical to the previous code (440 columns),
+and the training table rebuilds identically (183,142 x 551).
 
 ## 4p. What else the December 2026 research tried
 

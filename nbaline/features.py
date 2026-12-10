@@ -687,7 +687,33 @@ def _inherited(missing: float, mine: float | None, others: float) -> float:
     return missing * mine / (mine + others)
 
 
-def team_load(p: pd.DataFrame, overrides: dict | None = None, official: set | None = None) -> pd.DataFrame:
+# For tonight's games a teammate is counted by his chance of playing instead of as playing for sure (research/FINDINGS.md, teammate load
+# weighted by chance of playing). Rates are from rotation players (usual minutes 15+) on the 138 days of saved injury reports before
+# Nov 29, 2026, judged by the last report saved 30+ minutes before tip-off: how often one the report lists as
+# Questionable, Probable or Available didn't play,
+SIT_RATE_LISTED = {"Questionable": 0.433, "Probable": 0.045, "Available": 0.028}
+# and for one not on the report at all (a late scratch or coach's choice, 4.8% overall), a logistic regression on what's known
+# beforehand: sat = 1 / (1 + exp(-(intercept + sum of weight x fact))).
+SIT_INTERCEPT = -1.3532
+SIT_WEIGHTS = {"missed_last": 1.7788,        # 1 if he missed his team's last game
+               "min_last_under_15": 0.8301,  # 1 if he played under 15 minutes in the last game he played
+               "min_last": -1.7549,          # minutes in that game, capped at 40, divided by 40
+               "missed10": 1.8856,           # games missed of the team's last 10, divided by 10
+               "usual_min": -2.8003}         # his usual minutes divided by 36
+WEIGHT_BY_PRESENCE = True   # False counts every teammate not listed out as playing, as before
+
+
+def chance_of_sitting(streak: int, min_last: float, missed10: int, usual_min: float) -> float:
+    """A rotation teammate who is not on tonight's injury report: his chance of sitting anyway. streak = team games in a row (of the
+    last 10) he played up to now, so 0 means he missed the last one."""
+    z = (SIT_INTERCEPT + SIT_WEIGHTS["missed_last"] * (streak == 0) + SIT_WEIGHTS["min_last_under_15"] * (min_last < 15)
+         + SIT_WEIGHTS["min_last"] * min(max(min_last, 0), 40) / 40 + SIT_WEIGHTS["missed10"] * missed10 / 10
+         + SIT_WEIGHTS["usual_min"] * usual_min / 36)
+    return 1 / (1 + np.exp(-z))
+
+
+def team_load(p: pd.DataFrame, overrides: dict | None = None, official: set | None = None,
+              statuses: dict | None = None) -> pd.DataFrame:
     """TEAM_LOAD for each player-game, keyed on GAME_ID+PLAYER_ID.
     His usual X: his average over his previous 10 games. TM_X: the usual X of tonight's rotation teammates
     (usual minutes ROTATION_MIN+) added up; TM_X_EWM: its recent-weighted average over his previous games
@@ -708,7 +734,7 @@ def team_load(p: pd.DataFrame, overrides: dict | None = None, official: set | No
         w = q[f"U_{x}"].fillna(0).where(rotation, 0.0)
         q[f"TM_{x}"] = w.groupby([q["GAME_ID"], q["TEAM_ID"]]).transform("sum") - w
     for gid, outs in overrides.items():
-        _expected_team_load(q, gid, outs, official)
+        _expected_team_load(q, gid, outs, official, statuses)
     out = q[["GAME_ID", "PLAYER_ID"]].copy()
     for x in TEAM_LOAD_STATS:
         usual, before = q[f"U_{x}"], lag(q, "PLAYER_ID", f"TM_{x}", ewm=5)
@@ -716,11 +742,13 @@ def team_load(p: pd.DataFrame, overrides: dict | None = None, official: set | No
     return out
 
 
-def _expected_team_load(q: pd.DataFrame, gid: str, outs: set, official: set):
+def _expected_team_load(q: pd.DataFrame, gid: str, outs: set, official: set, statuses: dict | None = None):
     """TM_* for an upcoming game, whose box score only has the players being predicted: every player on the team
     this season who is still on it and not listed out (official report), or, with no report for the team, who
     also played its last GUESS_OUT_AFTER games, as missing_players guesses. Unlike the rotation lists this
-    counts a star back from a long absence. Their usual numbers are their last 10 games."""
+    counts a star back from a long absence. Their usual numbers are their last 10 games. With WEIGHT_BY_PRESENCE
+    each teammate counts by his chance of playing (_presence) instead of in full; statuses = {player id: his
+    tag on tonight's report}."""
     here = q.index[q["GAME_ID"] == gid]
     for team in q.loc[here, "TEAM_ID"].unique():
         rows = here[q.loc[here, "TEAM_ID"] == team]
@@ -733,14 +761,43 @@ def _expected_team_load(q: pd.DataFrame, gid: str, outs: set, official: set):
         lately = set(before.loc[before["GAME_ID"].isin(recent_games), "PLAYER_ID"])
         guess = (gid, team) not in official
         playing = {pid for pid in on_team if pid not in outs and (not guess or pid in lately)}
-        playing |= set(q.loc[rows, "PLAYER_ID"])
+        predicted = set(q.loc[rows, "PLAYER_ID"])
+        playing |= predicted
         usual = (before[before["PLAYER_ID"].isin(playing)].groupby("PLAYER_ID").tail(10)
                  .groupby("PLAYER_ID")[list(TEAM_LOAD_STATS)].mean())
         usual = usual[usual["MIN"] >= ROTATION_MIN]
+        chance = _presence(before, last, team, usual, predicted, statuses or {}) if WEIGHT_BY_PRESENCE else None
         for r in rows:
             mates = usual.drop(index=q.at[r, "PLAYER_ID"], errors="ignore")
+            weight = 1.0 if chance is None else chance.reindex(mates.index).fillna(1.0)
             for x in TEAM_LOAD_STATS:
-                q.at[r, f"TM_{x}"] = float(mates[x].sum())
+                q.at[r, f"TM_{x}"] = float((mates[x] * weight).sum())
+
+
+def _presence(before: pd.DataFrame, last: pd.DataFrame, team: int, usual: pd.DataFrame, predicted: set,
+              statuses: dict) -> pd.Series:
+    """Each rotation teammate's chance of playing tonight. A player being predicted is playing. One on tonight's report as
+    Questionable, Probable or Available gets the rate for his tag (SIT_RATE_LISTED). One not on it gets chance_of_sitting from
+    what his team's last 10 games show: did he miss the last one, how many did he miss, minutes in his last game."""
+    games = (before.loc[before["TEAM_ID"] == team, ["GAME_ID", "GAME_DATE"]].drop_duplicates("GAME_ID")
+             .nlargest(10, "GAME_DATE")["GAME_ID"].tolist())
+    played_in = before[before["GAME_ID"].isin(games) & (before["MIN"] > 0)].groupby("PLAYER_ID")["GAME_ID"].agg(set)
+    last_min = last.set_index("PLAYER_ID")["MIN"]
+    chance = {}
+    for pid in usual.index:
+        tag = (statuses or {}).get(pid)
+        if pid in predicted:
+            chance[pid] = 1.0
+        elif tag in SIT_RATE_LISTED:
+            chance[pid] = 1 - SIT_RATE_LISTED[tag]
+        else:
+            played = played_in.get(pid, set())
+            streak = next((i for i, g in enumerate(games) if g not in played), len(games))
+            usual_min = float(usual.at[pid, "MIN"])
+            recent = last_min.get(pid, np.nan)
+            chance[pid] = 1 - chance_of_sitting(streak, usual_min if pd.isna(recent) else float(recent),
+                                                len(games) - len(played & set(games)), usual_min)
+    return pd.Series(chance, dtype=float)
 
 
 WO_STATS = (("PPM", "PTS"), ("FGA_PM", "FGA"), ("REB_PM", "REB"), ("AST_PM", "AST"))
@@ -797,9 +854,11 @@ def set_role(p: pd.DataFrame, starting: pd.Series):
 
 # ------------------------------------------------------------- player-level
 def build_features(p: pd.DataFrame, t: pd.DataFrame, overrides: dict | None = None,
-                   official: set | None = None, stats: list | None = None, stat_players: set | None = None):
+                   official: set | None = None, stats: list | None = None, stat_players: set | None = None,
+                   statuses: dict | None = None):
     """stats: extra stats (keys of STAT_KEYS) to build history features for.
-    stat_players: only build those for these players (much faster at prediction time)."""
+    stat_players: only build those for these players (much faster at prediction time).
+    statuses: {player id: his tag on tonight's injury report}, for weighting teammates in teammate load."""
     tf = team_features(t)
     team_box = t[["GAME_ID", "TEAM_ID", "FGA", "FTA", "TOV"]].rename(
         columns={"FGA": "T_FGA", "FTA": "T_FTA", "TOV": "T_TOV"})
@@ -897,7 +956,7 @@ def build_features(p: pd.DataFrame, t: pd.DataFrame, overrides: dict | None = No
     # ---- absences on both teams
     miss, details, inherit = missing_players(p, t, overrides, official)
     p = p.merge(miss, on=["GAME_ID", "TEAM_ID"], how="left").merge(inherit, on=["GAME_ID", "PLAYER_ID"], how="left")
-    p = p.merge(team_load(p, overrides, official), on=["GAME_ID", "PLAYER_ID"], how="left")
+    p = p.merge(team_load(p, overrides, official, statuses), on=["GAME_ID", "PLAYER_ID"], how="left")
     p = p.merge(miss.drop(columns="_ABSENT").rename(columns={"TEAM_ID": "OPP_ID", "MISSING_FGA": "OPP_MISSING_FGA",
                                      "MISSING_COUNT": "OPP_MISSING_COUNT", "MISSING_MIN": "OPP_MISSING_MIN",
                                      "MISSING_REB": "OPP_MISSING_REB", "MISSING_AST": "_OMA"}),

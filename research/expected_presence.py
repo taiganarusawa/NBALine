@@ -7,8 +7,9 @@ P(plays) = 1 - P(sits) from:
   - the report's tag: Questionable, Probable or Available get their own rate;
   - not on the report: a logistic regression on what's known before the game (did he miss the team's last game, minutes in his last game, how many of
     the team's last 10 he missed, his usual minutes).
-The rates are fit on days before `cut` only, so the real lines scored afterwards are unseen. This is a research copy: it replaces
-features._expected_team_load for the run and puts it back, and edits nothing in nbaline/.
+The rates are fit on days before `cut` only, so the real lines scored afterwards are unseen. This was the research copy: it replaces
+features._expected_team_load for the run and puts it back. Since 2026-12-10 the same weighting is in the app (features._presence, WEIGHT_BY_PRESENCE,
+with the rates for cut 2026-11-29 as constants); this script still measures it against the unweighted inputs by switching the app's own off.
 
 Scored like the shrinkage test (research/retest_team_load.tm_attenuation): the dry run's models, the same graded lines from `cut` on, inputs built
 as the app builds them before tip-off, with the teammate-load inputs (a) as the app builds them, (b) shrunk to 0.75, (c) built from the weighted
@@ -84,7 +85,7 @@ def presence(before: pd.DataFrame, team: str, when, ids, predicted: set, rates: 
 
 def patched(rates: dict):
     """features._expected_team_load with each teammate counted by his chance of playing."""
-    def expected_team_load(q: pd.DataFrame, gid: str, outs: set, official: set):
+    def expected_team_load(q: pd.DataFrame, gid: str, outs: set, official: set, statuses: dict | None = None):
         here = q.index[q["GAME_ID"] == gid]
         for team in q.loc[here, "TEAM_ID"].unique():
             rows = here[q.loc[here, "TEAM_ID"] == team]
@@ -133,6 +134,7 @@ def build(reqs: list, day: str, rates: dict | None):
 def run(cut: str = "2026-11-29"):
     warnings.filterwarnings("ignore")
     P.TEAM_LOAD_SHRINK = 1.0   # measure the inputs as built, before the live shrink the app now applies (nbaline/predictor.py)
+    F.WEIGHT_BY_PRESENCE = False   # and before the live weighting by chance of playing (nbaline/features.py)
     rates = fit_rates(cut)
     folder = WORK / f"cut_{cut}"
     keys = ["PTS"] + sorted(F.WITH_TEAM_LOAD)

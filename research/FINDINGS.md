@@ -186,9 +186,9 @@ the report, a logistic regression on whether he missed the team's last game, min
 - **Read with care.** Five versions were scored on the same ten nights, so only the direction is solid; the extra gain of weighting on top of shrinking (-0.00028) just clears zero. Weighted x 0.75
   scores below the "real roster" oracle (0.2526 against 0.2530), which suggests part of the shrink is not about noisy inputs at all: the models probably lean on teammate load more than real lines reward
   (PrizePicks lines already price in who plays). So treat shrinkage as an estimate of "how much of the teammate-load signal is still unpriced", not just a noise fix.
-- **Revised Proposal 4 (the shrink part is now live):** the simplest change that works is the one line (multiply the seven `TMADJ_*` inputs by 0.75 at prediction time). Weighting by presence adds about 60 lines to `features.py` plus a
+- **Revised Proposal 4 (the shrink AND the weighting are now live, 2026-12-10, at Taiga's request):** the simplest change that works is the one line (multiply the seven `TMADJ_*` inputs by 0.75 at prediction time). Weighting by presence adds about 60 lines to `features.py` plus a
   small saved table of rates, and on these nights adds only a little on top of the shrinkage; I'd do the shrinkage first, check H5 on fresh nights, and consider the weighting after.
-- **H5 extended (registered 2026-12-10, rates fixed as fit before Nov 29):** on lines from nights after Dec 9, teammate load weighted x 0.75 beats as-now (primary) and beats shrink 0.75 alone (secondary).
+- **H5 extended (registered 2026-12-10, rates fixed as fit before Nov 29; both are now live, so the check compares weighted x 0.75 against the old inputs by switching `features.WEIGHT_BY_PRESENCE` off and `predictor.TEAM_LOAD_SHRINK` to 1.0):** on lines from nights after Dec 9, teammate load weighted x 0.75 beats as-now (primary) and beats shrink 0.75 alone (secondary).
   Rerun `research.jobs:expected_presence` with `{"cut": "2026-12-10"}` once there are 1,500+ lines and 4 nights.
 
 ## Analysis: shrinking the pre-game teammate-load inputs, and who sits without being flagged (2026-12-10)

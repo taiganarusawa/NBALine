@@ -140,6 +140,7 @@ def tm_mismatch(cut: str = "2026-11-29"):
     so this is far less noisy than comparing models."""
     warnings.filterwarnings("ignore")
     P.TEAM_LOAD_SHRINK = 1.0   # measure the inputs as built, before the live shrink the app now applies (nbaline/predictor.py)
+    F.WEIGHT_BY_PRESENCE = False   # and before the live weighting by chance of playing (nbaline/features.py)
     folder = WORK / f"cut_{cut}"
     keys = ["PTS"] + sorted(F.WITH_TEAM_LOAD)
     models = {k: pickle.loads((folder / f"new_{k}.pkl").read_bytes()) for k in keys}
@@ -206,6 +207,7 @@ def tm_attenuation(cut: str = "2026-11-29", scales: tuple = (0.0, 0.5, 0.75, 0.9
     the nights, because choosing the scale on the same nights it is scored on would flatter it."""
     warnings.filterwarnings("ignore")
     P.TEAM_LOAD_SHRINK = 1.0   # measure the inputs as built, before the live shrink the app now applies (nbaline/predictor.py)
+    F.WEIGHT_BY_PRESENCE = False   # and before the live weighting by chance of playing (nbaline/features.py)
     folder = WORK / f"cut_{cut}"
     keys = ["PTS"] + sorted(F.WITH_TEAM_LOAD)
     models = {k: pickle.loads((folder / f"new_{k}.pkl").read_bytes()) for k in keys}
