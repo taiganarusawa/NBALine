@@ -120,10 +120,14 @@ through) rather than lowering the memory floor.
    (data/injury_reports, 2026-10-20 on, against the box scores), by status and by how big a part of the rotation he is.
    The app counts Out and Doubtful as out and Questionable as playing; check that default, and what it does to the
    teammate inputs when it's wrong.
+6i. **[running: dry run of the re-test, `retest_team_load` with cut 2026-11-29]** Real graded lines at tip-off, with and without
+   teammate load (Points and the 17 stats), both trained before Nov 29: a first look at the pre-game pipeline, which the A/B
+   (box-score truth) couldn't test. Those nights were inside the A/B's check seasons, so it's a dry run, not the re-test.
 7. **[ ] (on or after 2026-12-16) Teammate-load re-test.** As the memory note `teammate-load-retest.md`
    describes: count the graded lines from Dec 10 on first. Under about 1,500 graded lines or 4 nights, say
    it's too early rather than forcing a test. Report only; if it's clearly worse, write the rollback steps in
-   FINDINGS.md but don't do them.
+   FINDINGS.md but don't do them. The script is ready: `launch retest_team_load research.jobs:retest_team_load '{"cut": "2026-12-10"}'`
+   (it refuses with under 1,500 lines or 4 nights, and prints what it found).
 8. **When the queue is done:** propose (in LOG.md) and run more ideas in the same spirit: free data, no
    lines, built from games before tonight only. Prefer ones TRAINING.md hasn't covered (4a-4p list what has).
 

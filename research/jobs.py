@@ -118,3 +118,9 @@ def correlation_then_fouls(at_once: int = AT_ONCE):
     """The pick-correlation analysis, then the full test of the foul-trouble inputs (all 25 stats, 2023-25)."""
     pick_correlation()
     inputs("foul_full", "fouls", folds=[2023, 2024], at_once=at_once)
+
+
+def retest_team_load(cut: str = "2026-12-10", min_lines: int = 1500, min_nights: int = 4):
+    """Teammate load on real graded lines at tip-off (research/retest_team_load.py)."""
+    from research import retest_team_load as rt
+    rt.retest_team_load(cut=cut, min_lines=min_lines, min_nights=min_nights)

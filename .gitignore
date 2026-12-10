@@ -30,3 +30,4 @@ desktop.ini
 
 # research jobs: the running job's state
 research/state.json
+research/_work/
