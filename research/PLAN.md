@@ -127,7 +127,7 @@ through) rather than lowering the memory floor.
    opponent shots, absent teammates, lineups, teammate load), removed from the stats that use it, on 2025-26 + 2026-27 only.
    `better (real)` = better WITHOUT the group = it may have stopped helping (NBA.com changed how it counts tracking in 2025).
    Report which groups; propose removal only where clearly better without it AND its original gain was small.
-6k. **[running] Calibration on Goblin and Demon lines**: whether the model's probabilities hold up on the lines the Best lines
+6k. **[done 2026-12-09: calibrated; FTA exception not a spread issue] Calibration on Goblin and Demon lines**: whether the model's probabilities hold up on the lines the Best lines
    Goblin and Demon lineups use, not just standard lines (the shrink was fit on standard lines).
 7. **[ ] (on or after 2026-12-16) Teammate-load re-test.** As the memory note `teammate-load-retest.md`
    describes: count the graded lines from Dec 10 on first. Under about 1,500 graded lines or 4 nights, say

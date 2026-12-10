@@ -3,9 +3,35 @@
 What the research has tested since Dec 9, 2026, and what it would change. **Nothing here is switched on:** the
 live models are unchanged until Taiga approves a proposal below. How each test works: [PLAN.md](PLAN.md).
 
-## Summary
+## Summary (written 2026-12-09 evening; updated as the research continues)
 
-(Written when the research ends.)
+**Nothing in your live models was changed.** Two small proposals wait for your OK (below). Everything else was a test of an
+idea, an audit, or a measurement.
+
+- **What passed:** season standings (games played, win percentage and rank for his team and tonight's opponent) helped
+  4 stat models (Fantasy Score, 3-PT and 2-PT attempts, Blks+Stls) by 0.1-0.2% of Brier, clearly on 2023-25 and lower again
+  on 2025-27. Points was better on 2022-25 but not on 2025-27, so it's not proposed. Proposal 1.
+- **What failed (12):** neural-net blend for the stat models; five tree-setting variants; training only on recent seasons;
+  recent-season weighting; recent form three more ways; experience; the league's scoring level (two versions, clearly
+  worse: it fingerprints seasons); the sharper playoff-race standings (no better than plain); opponent load; foul trouble.
+  Shot-making luck was already in the models (`TRAINING.md` 4g).
+- **What the measurements say:**
+  - Every input group already in the models still helps on 2025-26 and 2026-27, including tracking after NBA.com changed
+    its counting; lineups and teammate load most.
+  - **Teammate load is about neutral on real lines at tip-off.** The pre-game estimate of who plays costs about as much
+    (Brier +0.0006) as the input gains in the tests that used the true roster. The dry run on 7,013 real lines was
+    inconclusive (+0.0008, [-0.0012, +0.0018]). It's not harmful; the Dec 16 re-test will probably be inconclusive too.
+  - **The biggest lever is knowing who plays.** Rotation players tagged Questionable played only 53% of the time; the app
+    treats them as playing. Proposal 2 shows both cases.
+  - Same-game picks barely move together (average correlation +0.0175 for teammates, +0.004 for opponents), so pricing a
+    lineup as independent picks is accurate to about 1%.
+  - Goblin and Demon probabilities are already well calibrated on 8,500-10,800 graded lines each (Demons 25.3% said, 25.5%
+    hit; Goblins 59.0% and 60.2%), so leaving them out of the shrink, as the app does, is right. Standard lines are
+    over-confident without the shrink (said 35% hit 44%; said 64% hit 55%), which is what the shrink fixes.
+    Free Throws Attempted is off in a consistent direction on both (Goblins +9, Demons -7 points); a spread correction doesn't
+    fix it (the line seems to carry information the model lacks), so no change.
+- **Why it matters:** the models are close to what the free box-score data can support; the remaining gains are in what
+  isn't known before tip-off (late scratches, Questionable players) and in new information, not new transforms of old numbers.
 
 ## Proposals waiting for approval
 
