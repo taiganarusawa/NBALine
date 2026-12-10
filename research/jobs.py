@@ -98,3 +98,11 @@ def window_screen(at_once: int = AT_ONCE):
                              ("window_recency4_screen", "recency", {"halflife": 4})):
         print(f"> {name}", flush=True)
         recipe_change(name, change, keys=SCREEN_KEYS, folds=SCREEN, at_once=at_once, **kw)
+
+
+def stakes_followup(at_once: int = AT_ONCE):
+    """Season standings, after the full test: the four stats that came out better on 2023-25, checked on
+    2025-26 and 2026-27; then Points on 2022-25, and on 2025-26 and 2026-27."""
+    inputs("stakes_check", "stakes", keys=["FS", "X3PA", "X2PA", "BS"], folds=[2025, 2026], at_once=at_once)
+    inputs("stakes_points", "stakes", points=True, folds=[2022, 2023, 2024])
+    inputs("stakes_points_check", "stakes", points=True, folds=[2025, 2026])

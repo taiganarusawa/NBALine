@@ -94,7 +94,7 @@ through) rather than lowering the memory floor.
 6. **[closed without a run] Shot-making luck.** Already tested: `F.SHOTS` includes `SHOT_MAKING_L20` and
    `XPTS_PER_SHOT_L20`, and TRAINING.md 4g tested the group on Points (no clear difference) and all 25 stats (10
    kept it, `F.WITH_SHOTS`).
-6b. **[screen PASSED; running full test `stakes_full`] Season stakes.** `candidates.stakes`: games played, win percentage and rank among the 30 teams (all
+6b. **[full test passed; running follow-up job `stakes_followup`: check on 2025-27, then Points] Season stakes.** `candidates.stakes`: games played, win percentage and rank among the 30 teams (all
    from games before tonight's date) for his team and tonight's opponent, built from `data/team_logs.csv`.
    Starters rest when a seed is locked or a season is lost, young players play more then, and nothing in the
    models knows the standings. Hand-check one team's record on a date, then screen (`inputs`, builder `stakes`),
