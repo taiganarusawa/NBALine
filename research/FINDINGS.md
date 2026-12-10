@@ -30,6 +30,23 @@ live models are unchanged until Taiga approves a proposal below. How each test w
 - **Decision for you:** worth a one-hour change for a 0.1-0.2% gain on four stats? I'd say yes only if nothing
   larger turns up first; see the queue in PLAN.md.
 
+## Analysis: how same-game picks move together (not a model change)
+
+Priced as independent, an entry's odds ignore that teammates share a game. Measured on 2022-23 to 2026-27 box scores for
+players with 20+ minutes (results against their usual, scaled by their spread; `research/correlation.py`):
+
+- **Correlations are tiny.** Every pair of stats, for teammates or opponents, is between -0.013 and +0.064. On average
+  teammates +0.0175 and opponents +0.004. Same stat, teammates: Points -0.013 (they split the shots), Rebounds +0.003,
+  Assists -0.002, Threes -0.001, PRA +0.026. Opponents: Points +0.021 (a fast game lifts both), Rebounds +0.017.
+- **The largest:** a teammate's Assists with another's Points +0.064 and Threes +0.054, and PRA with Assists +0.051
+  (a pass becomes a basket). Two such picks (each 60%) both hit 2.7% more often than independence says.
+- **What it does to entries:** for two picks, nothing (2-pick Power at 60% each: 1.0828 to 1.0833 per $1); for 6-pick
+  Flex with every pick in one game, half from each team, +4% at best (1.672 to 1.741 at 60% each, 2.484 to 2.598 at 65%).
+  Spread over several games, the effect shrinks to nothing.
+- **Verdict:** the independent pricing in `payouts.hit_distribution` is accurate to within about 1% for ordinary lineups.
+  No change recommended. If anything, stacking teammates' Assists and Points picks is very slightly favorable, far
+  below the model's own uncertainty on each pick. Data: `experiments/research/pick_correlation_pairs.csv` and `_entries.csv`.
+
 ## Results
 
 | Idea | Test | Result |
@@ -43,3 +60,4 @@ live models are unchanged until Taiga approves a proposal below. How each test w
 | League scoring level: the average team's points, shots, threes, free throws, turnovers and possessions over the previous 14 and 45 days, and the 45-day level against the previous 365 days | Screen: 8 stats, 2024-25 | Failed, clearly worse. All 18 columns: average +0.00042, 0 of 8 lower, 5 clearly worse (PRA +0.00098, FG attempted +0.00089). Drift columns only (45 days against 365): average +0.00010, 1 of 8 lower. The league's level is a fingerprint of the season, so the trees learn that season's quirks. The real problem it targeted is the Points overshoot this season (the league's points per team game fell 115.7 to 113.4); an input won't fix it. A possible fix, not built: predict each stat as a share of the league's recent level. |
 | Playoff-race standings: conference rank, games behind the 1st, 6th and 10th seed, games left, and the opponent's conference rank and games behind the 6th seed | Screen: 8 stats, 2024-25; full: all 25 stats, 2023-24 + 2024-25 | Passed, but no better than plain standings. Average -0.00006, lower on 15 of 25, 4 clearly better (Fantasy Score -0.00050, 3-PT Attempted -0.00030, Two Pointers Attempted -0.00023, FG Attempted -0.00020), none worse. Within 0.00003 of the plain standings on every one of those, and weaker on Blks+Stls; Proposal 1 stays with plain standings. |
 | Opponent load: the opposing rotation's usual minutes, points, rebounds, assists, blocks and steals on the floor tonight against its recent average (teammate load's method turned on the opponent) | Screen: 8 stats, 2024-25 | Failed. Average +0.00004, lower on 3 of 8, Assists clearly worse (+0.00020). Not tested further. |
+| Foul trouble: share of his last 20 games with 5+ and with 6 fouls, and his average over the last 5 | Screen: 8 stats, 2024-25; full: all 25 stats, 2023-24 + 2024-25 | No effect. Screen -0.00004 (7 of 8 lower, none clear). Full test: average +0.00000, lower on 9 of 25, 1 clearly better (Two Pointers Attempted -0.00015), 1 clearly worse (Blocked Shots +0.00015): luck. Not proposed. |

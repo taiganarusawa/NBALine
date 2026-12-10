@@ -1,0 +1,25 @@
+entry,p_each,legs,ev,p_cash,p_all
+2-pick power,0.55,independent,0.9088275,0.3029425,0.3029425
+2-pick power,0.55,"one game, half from each team",0.9121125000000001,0.3040375,0.3040375
+2-pick power,0.6,independent,1.0827825,0.3609275,0.3609275
+2-pick power,0.6,"one game, half from each team",1.0832775,0.3610925,0.3610925
+2-pick power,0.65,independent,1.26312,0.42104,0.42104
+2-pick power,0.65,"one game, half from each team",1.2694874999999999,0.4231625,0.4231625
+3-pick power,0.55,independent,0.836,0.1672,0.1672
+3-pick power,0.55,"one game, half from each team",0.8378125000000001,0.1675625,0.1675625
+3-pick power,0.6,independent,1.077775,0.215555,0.215555
+3-pick power,0.6,"one game, half from each team",1.08825,0.21765,0.21765
+3-pick power,0.65,independent,1.3667125,0.2733425,0.2733425
+3-pick power,0.65,"one game, half from each team",1.3853375,0.2770675,0.2770675
+5-pick flex,0.55,independent,1.047969,0.5931325000000001,0.05005
+5-pick flex,0.55,"one game, half from each team",1.0692409999999999,0.5919425,0.0523
+5-pick flex,0.6,independent,1.433053,0.6812725,0.07783
+5-pick flex,0.6,"one game, half from each team",1.467025,0.6812225,0.081225
+5-pick flex,0.65,independent,1.920416,0.76476,0.116505
+5-pick flex,0.65,"one game, half from each team",1.9503979999999999,0.761935,0.119545
+6-pick flex,0.55,independent,1.0699155,0.44189249999999997,0.0274975
+6-pick flex,0.55,"one game, half from each team",1.1286835,0.44377,0.0296725
+6-pick flex,0.6,independent,1.6721255,0.544125,0.0470325
+6-pick flex,0.6,"one game, half from each team",1.7410915,0.5450825,0.0496575
+6-pick flex,0.65,independent,2.4842615,0.6457824999999999,0.0746875
+6-pick flex,0.65,"one game, half from each team",2.5980265,0.645665,0.0792675
