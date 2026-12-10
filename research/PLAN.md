@@ -2,8 +2,9 @@
 
 Taiga asked on 2026-12-09 for research and tests to keep running while they're away: "keep doing research and
 doing tests on how we can improve the model", using the usage limit up to 100% and resuming after each reset.
-The session that set this up keeps it going: it's woken when each background job ends, and by a heartbeat
-every 2 hours (a timer that lives only as long as that session) to resume after a usage-limit reset. Each wake
+The session that set this up keeps it going: it's woken when each background job ends, and (since 2026-12-09 evening,
+when the queue ran out of ideas worth testing) by one daily check at 8:17 AM (cron 013e0a27; before that a heartbeat
+every 2 hours (a timer that lives only as long as that session) to resume after a usage-limit reset). Each wake
 follows this file. (A persistent scheduled task was refused by the app's safety check, so if that session or
 the app closes, the research simply stops where LOG.md says.)
 
@@ -147,6 +148,6 @@ through) rather than lowering the memory floor.
 ## Stopping
 
 On or after **2026-12-17**, or when there's nothing worth testing left: write the final summary at the top of
-FINDINGS.md, commit and push, and cancel the heartbeat (`CronDelete`; `CronList` shows its id, cf9ff422
-when it was set up). Taiga can also stop it any time by
+FINDINGS.md, commit and push, and cancel the heartbeat (`CronDelete`; `CronList` shows its id, 013e0a27
+since 2026-12-09 evening; was cf9ff422). Taiga can also stop it any time by
 creating an empty file `research/STOP`, or by closing that session.
