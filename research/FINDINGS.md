@@ -30,6 +30,36 @@ live models are unchanged until Taiga approves a proposal below. How each test w
 - **Decision for you:** worth a one-hour change for a 0.1-0.2% gain on four stats? I'd say yes only if nothing
   larger turns up first; see the queue in PLAN.md.
 
+## Analysis: how reliable the injury report's tags are (2026-10-20 to 2026-12-08)
+
+From the last report filed each day, against who actually played (`experiments/research/injury_status_reliability.csv`).
+"Rotation" means he averaged 15+ minutes over his previous 10 games.
+
+| Tag | Rotation players | Played | Non-rotation | Played | When he played, minutes vs usual |
+|---|---|---|---|---|---|
+| Out | 2,372 | 0.0% | 2,058 | 0.3% | |
+| Doubtful | 44 | 4.5% | 31 | 3.2% | 62% |
+| **Questionable** | **313** | **52.7%** | 111 | 26.1% | 91% |
+| Probable | 91 | 81.3% | 28 | 60.7% | 84% |
+| Available | 450 | 93.1% | 158 | 48.1% | 92% |
+
+- **Out and Doubtful** are correctly treated as out. **Questionable is a coin flip**, and the app treats it as playing.
+  For Questionable players listed for an injury or illness it's 56%; listed for a G League assignment, 22%.
+- A tag changed between the day's first and last report for 480 of 3,270 rotation players (15%), so an early-day report is
+  noticeably less settled than the one near tip-off.
+- **Why it matters:** a Questionable teammate shifts a player's projection by up to about 1-2 points (teammate load, the
+  absent-teammate inputs). Showing "in" half the time wrongly means the projection is off by that much on those nights.
+  Posted lineups (about 30 minutes before tip-off) settle it, so this matters most for checks made earlier in the day.
+
+**Proposal 2: show both cases when a rotation teammate is Questionable (small, low risk).** Not applied.
+- For a player whose team has a Questionable or Probable rotation teammate, the app would also compute the projection
+  with that teammate out, and show both ("if he plays / if he sits") with a chance-weighted projection using the rates
+  above (Questionable 53%, Probable 81%). Once lineups are posted it collapses to the one real case.
+- Expected effect: roughly halves the squared error that comes from the wrong guess about the teammate on those nights
+  (a small share of all lines; I haven't measured it on graded lines, only the rates above).
+- What it takes: in `predictor.py`, a second `predict_requests` pass with the teammate in `overrides` out, and a line
+  in the Best lines card showing the other case. Under an hour, no retrain.
+
 ## Analysis: how same-game picks move together (not a model change)
 
 Priced as independent, an entry's odds ignore that teammates share a game. Measured on 2022-23 to 2026-27 box scores for

@@ -116,7 +116,7 @@ through) rather than lowering the memory floor.
    his last-5 foul average.
 6g. **[done 2026-12-09: correlations tiny, no change recommended; see FINDINGS.md] Pick correlation** (analysis, no training; plan below the queue): how same-game picks move together, and what that
    does to Power and Flex entry odds, which the app computes as if picks were independent.
-6h. **[next] Injury-report status reliability**: how often players tagged Questionable, Probable or Doubtful actually play
+6h. **[done 2026-12-09: Questionable played 53%; Proposal 2 in FINDINGS.md] Injury-report status reliability**: how often players tagged Questionable, Probable or Doubtful actually play
    (data/injury_reports, 2026-10-20 on, against the box scores), by status and by how big a part of the rotation he is.
    The app counts Out and Doubtful as out and Questionable as playing; check that default, and what it does to the
    teammate inputs when it's wrong.

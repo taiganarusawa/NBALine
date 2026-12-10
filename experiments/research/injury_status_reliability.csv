@@ -1,0 +1,11 @@
+status,rotation,n,played,avg_min_vs_usual
+Available,False,158,0.481,0.93
+Available,True,450,0.931,0.92
+Doubtful,False,31,0.032,
+Doubtful,True,44,0.045,0.62
+Out,False,2058,0.003,1.79
+Out,True,2372,0.0,0.04
+Probable,False,28,0.607,0.82
+Probable,True,91,0.813,0.84
+Questionable,False,111,0.261,0.96
+Questionable,True,313,0.527,0.91
