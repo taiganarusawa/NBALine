@@ -21,8 +21,9 @@ idea, an audit, or a measurement.
   - **Teammate load is about neutral on real lines at tip-off.** The pre-game estimate of who plays costs about as much
     (Brier +0.0006) as the input gains in the tests that used the true roster. The dry run on 7,013 real lines was
     inconclusive (+0.0008, [-0.0012, +0.0018]). It's not harmful; the Dec 16 re-test will probably be inconclusive too.
-  - **The biggest lever is knowing who plays.** Rotation players tagged Questionable played only 53% of the time; the app
-    treats them as playing. Proposal 2 shows both cases.
+  - **The biggest lever is knowing who plays, and at tip-off that means absences nobody flagged.** Rotation players tagged Questionable played 56% of
+    the time (150 days; the app treats them as playing), and 59% of morning Questionable players are still Questionable at 5 PM, so Proposal 2 helps checks
+    made earlier in the day. At tip-off the cost is mostly rotation players who sat without being on the report (58% of it from 21% of lines).
   - Same-game picks barely move together (average correlation +0.0175 for teammates, +0.004 for opponents), so pricing a
     lineup as independent picks is accurate to about 1%.
   - Goblin and Demon probabilities are already well calibrated on 8,500-10,800 graded lines each (Demons 25.3% said, 25.5%
@@ -177,51 +178,52 @@ and with those columns replaced by the real ones from the box score (`research/r
 - **Where the gain is:** knowing who plays. Checking near tip-off (posted lineups), and Proposal 2 below (both cases for
   a Questionable teammate), are what recover it.
 
-## Analysis: how reliable the injury report's tags are (2026-10-20 to 2026-12-08)
+## Analysis: how reliable the injury report's tags are (150 game days, Dec 25, 2025 to Dec 8, 2026; corrected 2026-12-10)
 
-From the last report filed each day, against who actually played (`experiments/research/injury_status_reliability.csv`).
-"Rotation" means he averaged 15+ minutes over his previous 10 games.
+**Correction.** The first version of this (50 days) matched names exactly, so players with accents (Jokic, Porzingis, Nurkic) were counted as
+"didn't play" (302 of 5,656 rows). Redone with accents and punctuation stripped, on 150 game days: the 50 saved since Oct 20 plus 100 more I
+downloaded on 2026-12-09, with your OK, before the NBA deletes them (Dec 25, 2025 to Apr 12, 2026; `research/backfill_injuries.py`, 610 reports,
+no errors). Rotation means he averaged 15+ minutes over his previous 10 games. Tag = the last report saved that day.
 
-| Tag | Rotation players | Played | Non-rotation | Played | When he played, minutes vs usual |
-|---|---|---|---|---|---|
-| Out | 2,372 | 0.0% | 2,058 | 0.3% | |
-| Doubtful | 44 | 4.5% | 31 | 3.2% | 62% |
-| **Questionable** | **313** | **52.7%** | 111 | 26.1% | 91% |
-| Probable | 91 | 81.3% | 28 | 60.7% | 84% |
-| Available | 450 | 93.1% | 158 | 48.1% | 92% |
+| Tag | Rotation players | Played | When he played, minutes vs usual |
+|---|---|---|---|
+| Out | 6,404 | 0.0% | |
+| Doubtful | 87 | 0.0% | |
+| **Questionable** | **379** | **55.7%** (SE 2.6) | 91% |
+| Probable | 150 | **96.0%** | 101% |
+| Available | 1,474 | 95.6% | 96% |
 
-- **Out and Doubtful** are correctly treated as out. **Questionable is a coin flip**, and the app treats it as playing.
-  For Questionable players listed for an injury or illness it's 56%; listed for a G League assignment, 22%.
-- A tag changed between the day's first and last report for 480 of 3,270 rotation players (15%), so an early-day report is
-  noticeably less settled than the one near tip-off.
-- **Why it matters:** a Questionable teammate shifts a player's projection by up to about 1-2 points (teammate load, the
-  absent-teammate inputs). Showing "in" half the time wrongly means the projection is off by that much on those nights.
-  Posted lineups (about 30 minutes before tip-off) settle it, so this matters most for checks made earlier in the day.
+(The first version said Questionable 52.7%, Probable 81%, Available 93%, Doubtful 4.5%. Not rotation players: Questionable 22%, Available 51%.)
 
-**Proposal 2: show both cases when a rotation teammate is Questionable (small, low risk).** Not applied.
-- For a player whose team has a Questionable or Probable rotation teammate, the app would also compute the projection
-  with that teammate out, and show both ("if he plays / if he sits") with a chance-weighted projection using the rates
-  above (Questionable 53%, Probable 81%). Once lineups are posted it collapses to the one real case.
-- Expected effect: roughly halves the squared error that comes from the wrong guess about the teammate on those nights
-  (a small share of all lines; I haven't measured it on graded lines, only the rates above).
-- What it takes: in `predictor.py`, a second `predict_requests` pass with the teammate in `overrides` out, and a line
-  in the Best lines card showing the other case. Under an hour, no retrain.
+- **Questionable players listed for an injury or illness play 57% (n=356); for a G League assignment 12% (n=16).**
+- **The tag resolves toward tip-off.** Of 1,785 rotation players first tagged Questionable on the day's first report: by 5 PM, 59% were still Questionable
+  (58% of them played), 20% had become Available or Probable (95-98% played), 20% Out or Doubtful (0%). Overall 53.3% of first-report Questionable players
+  played. Of those still Questionable on the last report, 56% played.
+- **Doubtful** first-listed: 207 of 285 became Out, and 2.1% played overall.
+- **Repeated listings tell you little.** Last-report Questionable, first time listed: 54.7% played (n=316); second game in a row 58.5% (53); third or more 70%
+  (10, too few). Those who played their previous listed game play 50% (123); those who missed it 61% (226). The hour of the first report that listed him
+  doesn't matter (49-55%).
 
-## What ChatGPT and Gemini suggested (replies to `EXTERNAL_BRIEF.md`), and what I did with each
+## Analysis: what the roster estimate costs, and where (teammate-load inputs on 6,944 real lines, Nov 29 - Dec 8)
 
-I checked what could be checked. Treat anything below marked "unverified" as a guess by those models.
+The +0.0006 Brier from estimating who plays (above) comes almost entirely from rotation players who sat without being flagged:
 
-| Idea | Source | What I found / did |
-|---|---|---|
-| Treat a Questionable teammate as two scenarios and mix the two predictions by his chance of playing | both, as the top idea | The same as Proposal 2. Both want it first. Being tested on history (below). |
-| Historical injury-report archive (ChatGPT: "`llimllib/nba_data` has reports back to 2018") | ChatGPT | **Wrong source.** That repository holds game logs, season stats and college data, no injury reports. But the NBA's own file server (the one the app uses) still serves reports from Dec 25, 2025 on and deletes older ones daily, so I **downloaded the remaining ~108 game days** (with Taiga's OK) before they disappear. |
-| Train a model of "does he play" from status, reason and report history | ChatGPT | Doing it with the backfilled reports (about 160 game days with the 50 already saved). Far less than 2018 on, but real. |
-| Play-by-play substitution patterns and lineup stints (first sub time, closing frequency, shared minutes) | both | The repository `ramirobentes/nba_data` is real (parquet, 1996-97 to 2025-26, updated daily), derived from NBA's public feeds, **no license stated**, sizes not stated. Would be a large third-party download: **not started; needs your OK and a license decision.** ChatGPT's own estimate was 0 to 0.0005 Brier. |
-| Injury-status volatility as an input (how often a player was Questionable or flipped status) | Gemini | Needs history that only starts Oct 2026 (now Dec 2025 with the backfill); too short to train on safely. Revisit after the backfill. |
-| Normalize the target by the league's scoring level (or a post-hoc drift correction) | both | Reasonable and different from what failed (it doesn't give the trees a season fingerprint). Not tested yet. |
-| College stats as a rookie prior; transactions; Draft Combine measurements | ChatGPT | Both models call them small and subgroup-only; none has a verified bulk source. Parked. |
-| Shot-quality luck; opponent turnover and steal rates; team pace by rest | Gemini | Already in the models or already tested (shot-making in `SHOTS`; opponent rates in the 29-input matchup test; rest in the travel and fatigue test). |
-| Prequential (forward-only) evaluation on real lines; Holm or Benjamini-Hochberg for many tests; keep a truly untouched block of nights | both | Right in principle. The app's chance adjustment is already switched on only after a test that learns from earlier nights and scores the next one (`calibration.py`). The 2025-27 check seasons have been looked at repeatedly, so the nights from Dec 10 on are the first untouched block. |
+| Team that night | Lines | Cost | Share of the cost |
+|---|---|---|---|
+| Every absent rotation player was listed Out or Doubtful | 44% | +0.00002 | 1% |
+| **A rotation player sat who was not on the report at all** (late scratch, coach's decision, rest) | 21% | **+0.00162** [+0.00053, +0.00190] | **58%** |
+| A rotation player sat who was listed Questionable, Probable or Available | 2% | +0.00237 (range -0.002 to +0.008) | 9% |
+| No rotation player sat | 33% | +0.00056 [+0.00001, +0.00219] | 32% |
+
+- Of the 122 rotation players who sat on those nights: 97 were listed Out, **23 weren't on the report at all**, 2 were listed Available, and **none were still Questionable by
+  tip-off** (those had resolved).
+- So at tip-off the roster-estimate cost is about unflagged absences, not Questionable players. The 33% with nobody absent still cost +0.00056, so some of it
+  has another source I haven't found.
+
+**Proposal 2 revisited: show both cases for a Questionable teammate. Smaller than I said.** It still helps when a line is checked earlier in the day (about
+59% of first-report Questionable players are still Questionable at 5 PM, and they play 58%). At tip-off, with the report and posted lineups, the Questionable
+players have mostly resolved, so on the nights measured it would have changed nothing. The costly cases are rotation players absent without a flag; the
+app can't see those coming from the report, only from posted inactives (about 30 minutes before tip-off).
 
 ## Analysis: how same-game picks move together (not a model change)
 
