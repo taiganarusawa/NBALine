@@ -90,14 +90,19 @@ Blks+Stls, Dunks, and Double/Triple Doubles. It's December 2026 and the 2026-27 
 
   Raw Brier 0.2524 against 0.2499 for always saying the base rate: worse than a coin. So the app shrinks every standard
   line toward 50% ("keep" about 0.38 of the lean: a 70% lean shows as 58%), which brings Brier to about 0.2489.
-- Picks the app shows after the shrink (54.2%+ for a side) were right about 56% of the time over ~3,000 lines (the shrink
-  was learned from the same nights, so expect a little less). Break-even is 54.2% per pick for a 5- or 6-pick Flex.
-  By stat: best Defensive Rebounds and Pts+Rebs+Asts (60%), 3-PT Attempted and Two Pointers Made (59%); weakest Assists
-  (50%), Rebounds (51%), Fantasy Score (52%). On scoring stats (Points and the combos with Points) it has almost no edge
-  (50.3% More, 51.6% Less); on non-scoring stats it's 54.4% / 53.2%.
+- **Scored strictly forward** (each night's shrink learned from earlier nights only, 25 nights): Brier raw 0.2523, always
+  saying the base rate 0.2501, shrunk 0.2491. Shrunk minus base rate -0.0010 (95% range -0.0019 to -0.0005, better on 18 of 25
+  nights): a real but thin edge. The raw chance ranks lines weakly (AUC 0.534 overall: 0.516 on scoring stats, 0.546 on others).
+  Picks the app would have shown (54.2%+ for a side after the shrink) were right **55.7% of 4,062 lines** (scoring stats 54.0%
+  of 1,556, non-scoring 56.8% of 2,506); break-even is 54.2% per pick for a 5- or 6-pick Flex.
+- **Where the edge sits** (diagnostic, 104 groups, none survive a 10% false-discovery correction): non-scoring stats for
+  established starters with 25-35 usual minutes (shown picks right 58.5% of 1,614); low-count stats have the best AUC (Blocked
+  Shots 0.649, Dunks 0.642, Personal Fouls 0.598, Offensive Rebounds 0.581) against Points 0.512 and 3-PT Made 0.491; bench regulars,
+  35+ minute stars and 15-25 minute players show none. Three hypotheses were written down before any later night was scored
+  (non-scoring at 25-35 minutes above break-even; dunks/blocks/fouls/rebounds above it; scoring stats no edge).
 - **Goblins and Demons** (alternate lines, More only; Goblins easier than standard, Demons harder) are already well
   calibrated without any shrink: 8,551 Demon lines said 25.3%, hit 25.5%; 10,848 Goblin lines said 59.0%, hit 60.2%.
-- Per-stat or per-group shrink, a More/Less shift per stat, and similar calibration ideas looked good on the first
+- (Earlier calibration attempts) Per-stat or per-group shrink, a More/Less shift per stat, and similar ideas looked good on the first
   two weeks of lines and failed on the next nine nights (all closed).
 
 ## 5. What helped (and how much)
@@ -159,13 +164,22 @@ Numbers are Brier or CRPS changes; negative would mean better. "No clear" = the 
   with the teammate-load inputs as the app estimates them vs the real values from the box score: they correlate 0.96-0.98,
   but Brier is 0.2536 with the estimates vs 0.2530 with the truth (+0.0006, 95% range +0.0001 to +0.0012), about the size of
   the input's whole gain. On real lines it is about neutral.
-- **Injury report tags are unreliable.** Over 50 days (Oct 20-Dec 8), among rotation players (15+ minutes): Out played 0%;
-  Doubtful 4.5%; **Questionable 52.7% (313 players)**; Probable 81%; Available 93%. Listed for a G League assignment, a
-  Questionable player plays 22%. A tag changes between the day's first and last report for 15% of rotation players.
-  The app treats Questionable as playing.
+- **Injury report tags** (150 game days, rotation players = 15+ usual minutes, corrected for an accent-matching bug in an earlier
+  version): Out 0% played (6,404); Doubtful 0% (87); **Questionable 55.7% (379)**; Probable 96.0% (150); Available 95.6% (1,474).
+  Questionable listed for a G League assignment played 12% (16); for injury/illness 57%. The tag resolves toward tip-off: of 1,785
+  rotation players first tagged Questionable on a day's first report, by 5 PM 59% were still Questionable (58% played), 20% had become
+  Available/Probable (95-98% played) and 20% Out (0%). Repeated listings add little (first time listed 54.7%, third+ 70% on 10 cases).
+  The app treated Questionable as playing.
+- **What the roster-estimate cost is made of** (the +0.0006 above, on the 6,944 lines): when every absent rotation player had been
+  listed Out or Doubtful the cost was +0.00002 (44% of lines); when a rotation player sat who was **not on the report at all** it was
+  +0.00162 (21% of lines, 58% of the cost); none of the absentees was still Questionable at tip-off. So at tip-off the cost is late
+  scratches and coach's decisions, not Questionable players.
 - **Same-game picks barely move together** (residuals vs usual, scaled by spread, 20+ minute players, 2022-26): teammates
   +0.0175 on average, opponents +0.004, largest single pair 0.064 (a teammate's assists with another's points). Pricing a
   lineup as independent picks is accurate to about 1%.
+- **PrizePicks lines barely move in the app's logs:** of 12,402 lines checked more than once before the game, 151 (1.2%) ended on a different
+  number (5.3% among checks 3+ hours apart), so little of the line's information arrives after it is first posted. On the same 1,262 lines checked both
+  3+ hours and under 1 hour before tip-off, the model's chances scored 0.2496 early and 0.2504 late: no visible gain from late updates.
 - **Tests on real graded lines have little power:** 7,013 lines over 10 nights give a 95% range of about +/-0.0015 Brier
   around a difference, so effects of 0.0007 can't be separated. A lot of the work is judging changes that small.
 
