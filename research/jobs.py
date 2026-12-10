@@ -130,3 +130,23 @@ def tm_mismatch(cut: str = "2026-11-29"):
     """What estimating teammate load before tip-off costs, with the dry run's models (research/retest_team_load.py)."""
     from research import retest_team_load as rt
     rt.tm_mismatch(cut=cut)
+
+
+def ablation_audit(at_once: int = AT_ONCE, groups: list | None = None):
+    """Does each input group already in the models still help on the newest seasons (2025-26 and 2026-27)? For every stat
+    that uses a group, the current recipe against the same recipe without it. 'better (real)' means the model is better
+    WITHOUT the group, i.e. it may have stopped helping. Saved as audit_<group>.csv."""
+    lineups_for = [k for k in F.OTHER_STATS if k not in F.NO_LINEUPS]
+    table = {"tracking": (F.TRACKING_REL, sorted(F.WITH_TRACKING)), "shots": (F.SHOTS, sorted(F.WITH_SHOTS)),
+             "hustle": (F.HUSTLE, sorted(F.WITH_HUSTLE)), "return": (F.RETURN, sorted(F.WITH_RETURN)),
+             "opp_shots": (F.OPP_SHOTS, sorted(F.WITH_OPP_SHOTS)), "inherit": (F.INHERIT, sorted(F.WITH_INHERIT)),
+             "lineups": (F.LINEUPS, lineups_for), "team_load": (None, sorted(F.WITH_TEAM_LOAD))}
+    for group in groups or list(table):
+        feats, keys = table[group]
+        print(f"> removing {group} from {len(keys)} stats", flush=True)
+
+        def change(cfg: Config, key: str, feats=feats):
+            drop = set(F.team_load_inputs(key) if feats is None else feats)
+            return replace(cfg, features=[f for f in cfg.features if f not in drop])
+
+        ab_stats(f"audit_{group}", change, keys=keys, folds=[2025, 2026], at_once=at_once)

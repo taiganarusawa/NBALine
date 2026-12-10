@@ -123,6 +123,10 @@ through) rather than lowering the memory floor.
 6i. **[running: dry run of the re-test, `retest_team_load` with cut 2026-11-29]** Real graded lines at tip-off, with and without
    teammate load (Points and the 17 stats), both trained before Nov 29: a first look at the pre-game pipeline, which the A/B
    (box-score truth) couldn't test. Those nights were inside the A/B's check seasons, so it's a dry run, not the re-test.
+6j. **[running: job `ablation_audit`] Input health audit.** Each input group already in the models (tracking, shots, hustle, return,
+   opponent shots, absent teammates, lineups, teammate load), removed from the stats that use it, on 2025-26 + 2026-27 only.
+   `better (real)` = better WITHOUT the group = it may have stopped helping (NBA.com changed how it counts tracking in 2025).
+   Report which groups; propose removal only where clearly better without it AND its original gain was small.
 7. **[ ] (on or after 2026-12-16) Teammate-load re-test.** As the memory note `teammate-load-retest.md`
    describes: count the graded lines from Dec 10 on first. Under about 1,500 graded lines or 4 nights, say
    it's too early rather than forcing a test. Report only; if it's clearly worse, write the rollback steps in
