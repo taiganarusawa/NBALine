@@ -167,6 +167,30 @@ and not adjusted afterwards (`edge_map.preregistered("2026-12-09")`; judged only
 - **H3:** scoring stats (Points and the combos with points): no edge (at or below 54.2%). Discovery: 54.0% of 1,556.
 New lines are only logged when the app is used, so the nights from Dec 9 on will fill in as you check lines.
 
+## Result: teammate load weighted by each teammate's chance of playing (`research/expected_presence.py`, 2026-12-10)
+
+Built as asked: a research copy of `features._expected_team_load` (it replaces the app's function for a run and puts it back; nothing in `nbaline/` is edited) that counts each rotation teammate as
+P(plays) x his usual production instead of playing for sure. P(plays) = 1 minus the chance he sits: by the report's tag (Questionable, Probable, Available get their own rates) or, if he isn't on
+the report, a logistic regression on whether he missed the team's last game, minutes in his last game, how many of the team's last 10 he missed, and his usual minutes. Everything was fit on the
+148 days before Nov 29, so the real lines are unseen. Scored like the shrinkage test: the dry run's models, 7,013 real lines on 10 nights (Nov 29 to Dec 8), inputs built before tip-off.
+
+| Teammate-load inputs | Brier | vs. as the app builds them (95% range over nights) | vs. shrink 0.75 | first half | second half |
+|---|---|---|---|---|---|
+| as now | 0.2533 | | +0.00041 [+0.00002, +0.00083] | | |
+| as now x 0.75 | 0.2529 | -0.00041 [-0.00083, -0.00002] | | -0.00030 | -0.00067 |
+| weighted | 0.2529 | -0.00041 [-0.00081, -0.00009] | +0.00000 [-0.00029, +0.00032] | -0.00020 | -0.00088 |
+| weighted x 0.9 | 0.2527 | -0.00057 [-0.00103, -0.00015] | -0.00016 [-0.00033, +0.00009] | -0.00038 | -0.00100 |
+| **weighted x 0.75** | **0.2526** | **-0.00070 [-0.00132, -0.00013]** | **-0.00028 [-0.00052, -0.00001]** | -0.00046 | -0.00123 |
+
+- **Weighting by presence does as well as the one-line shrinkage by itself (-0.00041 each) and the two together do best (-0.0007)**, about the whole of teammate load's gain in the A/B. Both halves of the nights agree.
+- **Read with care.** Five versions were scored on the same ten nights, so only the direction is solid; the extra gain of weighting on top of shrinking (-0.00028) just clears zero. Weighted x 0.75
+  scores below the "real roster" oracle (0.2526 against 0.2530), which suggests part of the shrink is not about noisy inputs at all: the models probably lean on teammate load more than real lines reward
+  (PrizePicks lines already price in who plays). So treat shrinkage as an estimate of "how much of the teammate-load signal is still unpriced", not just a noise fix.
+- **Revised Proposal 4:** the simplest change that works is the one line (multiply the seven `TMADJ_*` inputs by 0.75 at prediction time). Weighting by presence adds about 60 lines to `features.py` plus a
+  small saved table of rates, and on these nights adds only a little on top of the shrinkage; I'd do the shrinkage first, check H5 on fresh nights, and consider the weighting after.
+- **H5 extended (registered 2026-12-10, rates fixed as fit before Nov 29):** on lines from nights after Dec 9, teammate load weighted x 0.75 beats as-now (primary) and beats shrink 0.75 alone (secondary).
+  Rerun `research.jobs:expected_presence` with `{"cut": "2026-12-10"}` once there are 1,500+ lines and 4 nights.
+
 ## Analysis: shrinking the pre-game teammate-load inputs, and who sits without being flagged (2026-12-10)
 
 **Shrinkage works on real lines (`research/retest_team_load.py: tm_attenuation`).** The dry run's models scored 7,013 of your real lines with the seven teammate-load inputs
