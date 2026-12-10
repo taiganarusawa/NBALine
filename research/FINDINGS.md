@@ -30,6 +30,27 @@ live models are unchanged until Taiga approves a proposal below. How each test w
 - **Decision for you:** worth a one-hour change for a 0.1-0.2% gain on four stats? I'd say yes only if nothing
   larger turns up first; see the queue in PLAN.md.
 
+## Audit: do the input groups already in the models still help? (2025-26 + 2026-27 only)
+
+Each group removed from the stats that use it, Brier at the usual line, resampling whole nights (`research/jobs.py: ablation_audit`,
+`experiments/research/audit_<group>.csv`). Positive = the model is worse without it, so the group helps.
+
+| Group | Stats | Average without it | Clearly worse without | Clearly better without |
+|---|---|---|---|---|
+| Lineups | 24 | +0.00100 | 21 | 0 |
+| Teammate load | 17 | +0.00072 | 16 | 0 |
+| Tracking | 6 | +0.00038 | 4 | 0 |
+| Hustle | 6 | +0.00031 | 4 | 0 |
+| Opponent shots | 3 | +0.00030 | 3 | 0 |
+| Shot profile | 10 | +0.00016 | 3 | 1 (Blks+Stls, -0.00022) |
+| Absent teammates (inherit) | 17 | +0.00004 | 1 | 0 |
+| Return from absence | 9 | +0.00006 | 0 | 0 |
+
+- **No group has stopped helping.** The tracking inputs survived NBA.com's change in how it counts them (`TRAINING.md` 4h).
+  Lineups are worth the most (up to +0.0024 Brier for FG Attempted); teammate load is second.
+- The one exception, the shot profile in Blks+Stls, is one of about 96 comparisons, where about five would show at 95% by luck.
+  Not a reason to change it. **No removal proposed.** Absent teammates and return from absence help little, but didn't hurt anywhere.
+
 ## Analysis: what not knowing who plays costs (teammate load, 6,944 real lines, Nov 29-Dec 8)
 
 The same trained model scored each graded line twice: with the teammate-load inputs as the app builds them before tip-off,
