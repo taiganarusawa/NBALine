@@ -77,6 +77,52 @@ Each group removed from the stats that use it, Brier at the usual line, resampli
 - The one exception, the shot profile in Blks+Stls, is one of about 96 comparisons, where about five would show at 95% by luck.
   Not a reason to change it. **No removal proposed.** Absent teammates and return from absence help little, but didn't hurt anywhere.
 
+## Analysis: your real PrizePicks lines, scored strictly forward (28 nights, Nov 10 - Dec 8; `research/real_lines.py`)
+
+Prompted by a third AI reply that said the model "loses to PrizePicks", that the 0.2489 figure is in-sample, and asked for forward
+calibration, line movement and time-of-day checks. All three ran on the app's own log (24,696 graded standard lines); PrizePicks wasn't contacted.
+
+**1. Forward calibration: the edge is real but small.** Each night's chance adjustment learned from earlier nights only, scored on the next
+(25 nights after the first 3):
+
+| | Brier |
+|---|---|
+| Raw model chances | 0.2523 |
+| Always saying the base rate | 0.2501 |
+| Adjusted (the app's shrink, learned forward) | **0.2491** |
+
+- Adjusted minus raw: -0.0032 [-0.0044, -0.0014], better on 19 of 25 nights. Adjusted minus base rate: **-0.0010 [-0.0019, -0.0005]**,
+  better on 18 of 25 nights. So the adjustment's gain holds out of sample, though it is only 0.0010 over a coin. The raw chances alone
+  are worse than the base rate (+0.0022 [-0.0004, +0.0039]), which is the over-confidence the reply spotted.
+- The keep it learned each night stayed steady (0.22 to 0.44; 0.30 on the first night, 0.35 on the last), near the app's 0.38.
+- **Picks the app would have shown** (54.2%+ for a side, adjustment learned forward): right **55.7% of 4,062** lines, against 56.3% in the
+  README (that one used an adjustment learned from the same nights). Scoring stats 54.0% of 1,556 (about break-even); non-scoring 56.8% of 2,506
+  (+2.6 points over the 54.2% a 5- or 6-pick Flex needs, about 2.6 standard errors).
+- Forward-adjusted chances are calibrated: said 55.3% hit 55.8% (783 lines); said 59.1% hit 57.6% (66).
+- **How well the raw chance ranks lines (AUC, 0.5 = none): 0.534 overall; 0.516 on scoring stats (almost no skill); 0.546 on non-scoring.**
+  The reply's other point also holds: ranking ability is weak.
+
+**2. PrizePicks lines barely moved in the app's logs.** Of 12,402 lines checked 2+ times before the game (median 0.7 hours apart),
+**151 (1.2%)** changed their number; among those checked 3+ hours apart, 82 of 1,549 (5.3%). That is a small fraction of the 27% of
+sportsbook prop lines a third-party study reports moving, so almost all of the information PrizePicks uses is already in the line
+when it is first posted. When lines did move they went down more than up (96 against 55, average size 1.75). Whether moves head toward the
+truth can't be told from 151: the stat finished above the first line 52.7% when the line then moved up and 49.0% when it moved down, and
+the last line missed by 5.88 against 5.67 for the first. The model leaned the same way as the move on 104 of 151 (69%), a small hint that it
+may see some news before the line does; too few to lean on. A proper line-movement study would need lines saved on a schedule, not checks made
+when you happened to look.
+
+**3. Time before tip-off: no sign that late checks are better.** Raw chances by how long before tip the line was checked (all checks):
+Brier above the base rate was +0.0043 under 1 hour, +0.0035 at 1-3h, +0.0019 at 3-6h, +0.0032 at 6-12h; AUC 0.524, 0.530, 0.535, 0.539. On
+the same 1,262 lines checked both 3+ hours and under 1 hour before tip, the early check scored 0.2496 and the late one 0.2504 (late minus
+early +0.0008, range -0.013 to +0.004; the model's chance moved 0.03+ on 22% of them). Late news changes the model's chance but this log
+can't show it improves it; the early-versus-late difference is within noise. (Late checks are still right for avoiding a scratch; they just
+don't visibly sharpen the model here.)
+
+**What this says about "why PrizePicks wins":** nothing here confirms or rules out the reply's guesses about sportsbook feeds and analysts
+(those are unverifiable from our data). What the data does show is a model with weak ranking skill (AUC 0.534) that, once shrunk, beats a
+coin by a thin and statistically real margin, concentrated in non-scoring stats; lines set early and rarely changed; and no visible
+benefit from later information in the model's own chances.
+
 ## Analysis: what not knowing who plays costs (teammate load, 6,944 real lines, Nov 29-Dec 8)
 
 The same trained model scored each graded line twice: with the teammate-load inputs as the app builds them before tip-off,

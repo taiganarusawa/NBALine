@@ -156,3 +156,15 @@ def backfill_injury_reports():
     """Save the official injury reports the NBA hasn't deleted yet (research/backfill_injuries.py), with Taiga's OK."""
     from research import backfill_injuries
     backfill_injuries.run()
+
+
+def injury_reliability():
+    """How often each injury-report tag actually played, with accent-free name matching (research/injury_reliability.py)."""
+    from research import injury_reliability as ir
+    ir.run()
+
+
+def real_lines():
+    """Forward calibration, line movement and time before tip-off on the app's graded lines (research/real_lines.py)."""
+    from research import real_lines as rl
+    rl.run()
